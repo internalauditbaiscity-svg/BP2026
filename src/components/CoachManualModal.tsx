@@ -230,6 +230,55 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                 Coach, welcome to the digital headquarters of the <strong>Bais City Batang Pinoy 2026 Delegation Hub</strong>. Out on the floor, you manage strategy and spirit. In this app, you protect our athletes’ whereabouts, log training hours, verify physical fitness, and cement our city’s triumphs in real time.
               </p>
 
+              {/* Official Delegation Motto & The 7 Pillars Banner */}
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 border-2 border-amber-400/80 shadow-xl text-white space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-400/30 pb-2.5">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block">
+                      Official Sports Delegation Motto
+                    </span>
+                    <h3 className="font-black text-amber-300 text-base sm:text-lg tracking-wide uppercase">
+                      Matahum: The Pillar of Bais Sports
+                    </h3>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-black uppercase tracking-wider self-start sm:self-center">
+                    The 7 Pillars
+                  </span>
+                </div>
+
+                {/* 7 Pillars Acronym Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs pt-1">
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">M</span>
+                    <span className="font-bold text-slate-200">MASTERY THROUGH DISCIPLINE</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">A</span>
+                    <span className="font-bold text-slate-200">ACCOUNTABILITY IN ACTION</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">T</span>
+                    <span className="font-bold text-slate-200">TENACITY AND RESILIENCE</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">A</span>
+                    <span className="font-bold text-slate-200">AMBITION FOR EXCELLENCE</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">H</span>
+                    <span className="font-bold text-slate-200">HEART OF A CHAMPION</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">U</span>
+                    <span className="font-bold text-slate-200">UNITY IN DIVERSITY</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 sm:col-span-2">
+                    <span className="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">M</span>
+                    <span className="font-bold text-slate-200">MOMENTUM FOR THE FUTURE</span>
+                  </div>
+                </div>
+              </div>
+
               {/* The Golden Rule Callout */}
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border-l-4 border-amber-500 space-y-2">
                 <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-black text-[13px]">
@@ -249,6 +298,14 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                     <p className="text-[13px] text-amber-900 dark:text-amber-200 mt-1 leading-normal">Dry-run testing and staff practice. Does NOT alter official city medal tallies.</p>
                   </div>
                 </div>
+
+                {/* Directive Notice on Practice Mode Until Dec 9 2026 */}
+                <div className="p-3 rounded-lg bg-amber-200/60 dark:bg-amber-900/40 border border-amber-400 dark:border-amber-600/60 text-[13px] text-amber-950 dark:text-amber-200 space-y-1">
+                  <span className="font-black text-[13px] block">⚠️ MANDATORY PRACTICE MODE DIRECTIVE (UNTIL DEC 9, 2026):</span>
+                  <p className="text-[13px] leading-relaxed">
+                    By order of the Delegation Management, all user logins from now until <strong>December 9, 2026</strong> are automatically directed into the <strong>PRACTICE</strong> database first to protect competition integrity. Any switch between LIVE and PRACTICE mode is strictly tracked and logged in the Delegation Audit Trail.
+                  </p>
+                </div>
               </div>
 
               {/* Login Steps */}
@@ -260,7 +317,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                   <li>Open the official web link on your mobile phone browser (Chrome or Safari).</li>
                   <li>In the login modal, select or type your assigned Coach Email (e.g., <code className="bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[13px]">coach.arnis@baiscity.gov.ph</code>).</li>
                   <li>Enter your security credentials and tap <strong>[ Enter Delegation Hub ]</strong>.</li>
-                  <li>Verify that your name, sport discipline, and <strong>[ COACH ]</strong> badge appear in the header.</li>
+                  <li>Verify that your name, sport discipline, and <strong>[ COACH ]</strong> badge appear in the header. Notice that you start in Practice mode for rehearsal until Dec 9, 2026.</li>
                 </ol>
               </div>
             </section>
@@ -397,7 +454,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <h4 className="font-bold text-[13px] text-slate-900 dark:text-white flex items-center gap-2">
                   <HeartPulse className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>3.3 Medical Triage & The "Medical Hold" Rule</span>
+                  <span>3.3 Medical Triage, Temp Monitoring & Sport/Gender Filtering</span>
                 </h4>
                 <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200 text-[13px] space-y-1">
                   <p className="font-black text-[13px] flex items-center gap-1.5">
@@ -406,6 +463,14 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                   </p>
                   <p className="text-[13px] leading-relaxed">
                     Any athlete flagged with a pulsing red <strong>MEDICAL HOLD</strong> badge cannot step onto the mat or court. Coaches cannot overrule medical triage. Return-to-play clearance must be signed off by the Bais Delegation Medical Doctor.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-[13px] space-y-1">
+                  <span className="font-bold text-slate-900 dark:text-white text-[13px] block">
+                    ⚡ Fast Courtside Athlete Intake (Sport & Gender Filter)
+                  </span>
+                  <p className="text-slate-600 dark:text-slate-300 text-[13px] leading-relaxed">
+                    When logging a health check via <strong>[ + Log Temperature / Injury ]</strong>, use the top filter control to narrow down by <strong>Sport</strong> (Arnis, Taekwondo, Athletics, etc.) and <strong>Gender</strong> (Male / Female). The athlete dropdown updates in real time so you can record checks in seconds without scrolling through the 100+ delegation roster. Use the main filter bar's Sport and Gender dropdowns to isolate team records.
                   </p>
                 </div>
               </div>
@@ -460,6 +525,12 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                 <h4 className="font-bold text-[13px] uppercase tracking-wider text-slate-500">Coach’s Quick FAQ</h4>
                 <div className="space-y-3 text-[13px]">
                   <div>
+                    <span className="font-bold text-slate-900 dark:text-white text-[13px]">Q: Why is my app set to Practice mode upon login?</span>
+                    <p className="text-slate-600 dark:text-slate-400 text-[13px] mt-1 leading-relaxed">
+                      Until December 9, 2026, all logins default into Practice mode to enable staff drills and dry runs without risking official tournament records. Any switch between Live and Practice is logged in the delegation audit trail.
+                    </p>
+                  </div>
+                  <div>
                     <span className="font-bold text-slate-900 dark:text-white text-[13px]">Q: Why can't I delete a recorded bout?</span>
                     <p className="text-slate-600 dark:text-slate-400 text-[13px] mt-1 leading-relaxed">
                       To preserve internal audit transparency, permanent deletion is restricted to Admins. Contact the Delegation Secretariat if a correction is needed.
@@ -468,7 +539,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                   <div>
                     <span className="font-bold text-slate-900 dark:text-white text-[13px]">Q: How do I filter to only see my athletes?</span>
                     <p className="text-slate-600 dark:text-slate-400 text-[13px] mt-1 leading-relaxed">
-                      Use the Sport Filter dropdown at the top of any view (Arnis, Taekwondo, Athletics, etc.).
+                      Use the Sport and Gender filter controls available at the top of the Medical & Temp view and inside the health check creation form.
                     </p>
                   </div>
                 </div>
@@ -515,12 +586,12 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-blue-900/50 border border-blue-500/40 text-center">
-                <p className="text-[13px] font-black text-amber-300">
-                  LAKANG BAISANON! DAD-A ANG KADAUGAN ALANG SA BAIS CITY!
+              <div className="p-4 rounded-2xl bg-blue-950/80 border-2 border-amber-400/80 text-center space-y-1.5 shadow-md">
+                <p className="text-[14px] font-black text-amber-300 tracking-wide uppercase">
+                  MATAHUM: The Pillar of Bais Sports
                 </p>
-                <p className="text-[13px] text-slate-300 mt-1">
-                  City Government of Bais • Batang Pinoy National Championships 2026
+                <p className="text-[12px] font-extrabold text-white tracking-widest uppercase">
+                  DISCIPLINED, ACCOUNTABLE, RESILIENT, EXCELLENT
                 </p>
               </div>
             </section>

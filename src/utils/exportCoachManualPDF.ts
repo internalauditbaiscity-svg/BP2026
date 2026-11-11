@@ -132,47 +132,92 @@ export function exportCoachManualPDF() {
   {
     // Hero Cover Block
     doc.setFillColor(15, 23, 42); // slate-900
-    doc.rect(0, 0, pageWidth, 110, 'F');
+    doc.rect(0, 0, pageWidth, 116, 'F');
 
-    // Amber trim accent
-    doc.setFillColor(217, 119, 6);
-    doc.rect(0, 110, pageWidth, 3, 'F');
+    // Amber trim accent line
+    doc.setFillColor(217, 119, 6); // amber-600
+    doc.rect(0, 116, pageWidth, 3, 'F');
 
-    // Emblem / Header text
+    // =========================================================================
+    // PROMINENT TOP MARQUEE BANNER: MATAHUM - THE PILLAR OF BAIS SPORTS
+    // =========================================================================
+    const topBannerY = 6;
+    const topBannerH = 26;
+
+    // Outer rich royal navy box
+    doc.setFillColor(23, 37, 84); // blue-950
+    doc.roundedRect(marginX, topBannerY, contentWidth, topBannerH, 2.5, 2.5, 'F');
+
+    // Radiant Gold border with high visual presence
+    doc.setDrawColor(245, 158, 11); // amber-500
+    doc.setLineWidth(1.2);
+    doc.roundedRect(marginX, topBannerY, contentWidth, topBannerH, 2.5, 2.5, 'S');
+
+    // Top gold crest pill tag
+    doc.setFillColor(217, 119, 6); // amber-600
+    doc.roundedRect(pageWidth / 2 - 38, topBannerY - 2.5, 76, 5, 1.5, 1.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text('BATANG PINOY 2026 • OFFICIAL SPORTS DELEGATION MOTTO', pageWidth / 2, topBannerY + 1, { align: 'center' });
+
+    // Main Motto Headline (Bold, prominent, radiant gold)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.setTextColor(251, 191, 36); // amber-400
+    doc.text('MATAHUM: The Pillar of Bais Sports', pageWidth / 2, topBannerY + 10.5, { align: 'center' });
+
+    // Acronym Line 1 (Pillars M, A, T, A)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(255, 255, 255); // crisp pure white
+    doc.text('[M] MASTERY THROUGH DISCIPLINE   •   [A] ACCOUNTABILITY IN ACTION   •   [T] TENACITY AND RESILIENCE   •   [A] AMBITION FOR EXCELLENCE', pageWidth / 2, topBannerY + 17.5, { align: 'center' });
+
+    // Acronym Line 2 (Pillars H, U, M)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(254, 240, 138); // light amber-200
+    doc.text('[H] HEART OF A CHAMPION   •   [U] UNITY IN DIVERSITY   •   [M] MOMENTUM FOR THE FUTURE', pageWidth / 2, topBannerY + 22.5, { align: 'center' });
+
+    // Reset line width
+    doc.setLineWidth(0.2);
+
+    // Emblem / Header text below banner
     doc.setTextColor(251, 191, 36); // amber-400
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(FONT_SECTION_TITLE);
-    doc.text('REPUBLIC OF THE PHILIPPINES • CITY OF BAIS', marginX, 22);
+    doc.text('REPUBLIC OF THE PHILIPPINES • CITY OF BAIS', marginX, 39);
 
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(22);
+    doc.setFontSize(21);
     doc.setFont('helvetica', 'bold');
-    doc.text('BATANG PINOY 2026', marginX, 34);
+    doc.text('BATANG PINOY 2026', marginX, 50);
 
-    doc.setFontSize(14);
+    doc.setFontSize(13);
     doc.setTextColor(226, 232, 240);
-    doc.text('OFFICIAL DELEGATION MANAGEMENT HUB', marginX, 42);
+    doc.text('OFFICIAL DELEGATION MANAGEMENT HUB', marginX, 57);
 
     doc.setFillColor(30, 58, 138); // blue-900
-    doc.roundedRect(marginX, 50, contentWidth, 22, 2, 2, 'F');
+    doc.roundedRect(marginX, 62, contentWidth, 19, 2, 2, 'F');
     doc.setDrawColor(59, 130, 246);
-    doc.roundedRect(marginX, 50, contentWidth, 22, 2, 2, 'S');
+    doc.roundedRect(marginX, 62, contentWidth, 19, 2, 2, 'S');
 
     doc.setFontSize(FONT_CHAPTER_TITLE);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 255, 255);
-    doc.text("COACH'S OPERATIONS MANUAL & APP PLAYBOOK", marginX + 5, 59);
+    doc.text("COACH'S OPERATIONS MANUAL & APP PLAYBOOK", marginX + 5, 70);
 
     doc.setFontSize(FONT_BODY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(191, 219, 254); // blue-200
-    doc.text('Field procedures for Whereabouts, Training Drills, Medical Holds, Bouts & Meal Claims', marginX + 5, 66);
+    doc.text('Field procedures for Whereabouts, Training Drills, Medical Holds, Bouts & Meal Claims', marginX + 5, 76.5);
 
     doc.setTextColor(203, 213, 225);
     doc.setFontSize(FONT_BODY);
-    doc.text('Tournament Window: December 10 - 19, 2026 | Location: Official BP Competition Venues', marginX, 82);
-    doc.text('Delegation Motto: "Matahum nga Bais • Pride, Discipline, Excellence"', marginX, 88);
-    doc.text('Target Audience: Head Coaches, Assistant Coaches, Discipline Leads & Chaperones', marginX, 94);
+    doc.text('Tournament Window: December 10 - 19, 2026 | Location: Official BP Competition Venues', marginX, 86.5);
+    doc.text('Delegation Motto: MATAHUM: The Pillar of Bais Sports', marginX, 92);
+    doc.text('MATAHUM Acronym: Mastery • Accountability • Tenacity • Ambition • Heart • Unity • Momentum', marginX, 97.5);
+    doc.text('Target Audience: Head Coaches, Assistant Coaches, Discipline Leads & Chaperones', marginX, 103);
 
     // Document Control & Authentication Box
     doc.setFillColor(248, 250, 252);
@@ -271,7 +316,8 @@ export function exportCoachManualPDF() {
         '  and transmitted directly to the City Secretariat, Medical Doctors, and Mayor\'s Sports Briefing.',
         '• [ PRACTICE ] (Amber Flask Icon): SANDBOX / SCRIMMAGE DATABASE. Used exclusively for dry-run training,',
         '  mock check-ins, and testing features. Data here DOES NOT affect city records or medal counts.',
-        'ACTION: Verify that your header displays [ LIVE ] before logging real competition bouts or curfews!'
+        '• NOTICE (UNTIL DEC 9, 2026): All user logins default into [ PRACTICE ] mode for pre-tournament rehearsals.',
+        '  Any switch between LIVE and PRACTICE mode is automatically logged into the Delegation Audit Trail.'
       ],
       'warning'
     );
@@ -536,8 +582,18 @@ export function exportCoachManualPDF() {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(FONT_SECTION_TITLE);
     doc.setTextColor(15, 23, 42);
-    doc.text('3.3 Medical & Temperature Monitoring (The "Medical Hold" Rule)', marginX, curY);
+    doc.text('3.3 Medical & Temperature Monitoring (Sport & Gender Filter & Medical Hold)', marginX, curY);
     curY += 5.5;
+
+    const stepsMedical = [
+      '• Step 1: Open Medical tab. Tap [ + Log Temperature / Injury ] to record clinical or triage intake.',
+      '• Step 2: Use Sport & Gender Filter: Select sport and toggle Male/Female to narrow down the athlete list.',
+      '• Step 3: Pick the athlete from the filtered dropdown. Details like billeting room and role show automatically.',
+      '• Step 4: Record Body Temperature (°C). If injury observed, specify injury type, severity, and body part.',
+      '• Step 5: Filter Records: Use the main filter bar to filter logged triage cards by Sport, Gender, or Medical Holds.'
+    ];
+    stepsMedical.forEach(s => { doc.text(s, marginX + 2, curY); curY += 4.5; });
+    curY += 2;
 
     curY = drawCalloutBox(
       doc,
@@ -640,15 +696,15 @@ export function exportCoachManualPDF() {
       },
       {
         q: 'Q2: How do I filter views so I only see my team\'s athletes?',
-        a: 'Tap the "Sport Filter" dropdown at the top of Whereabouts, Training, Health, or Bouts and pick your sport (e.g., Arnis, Taekwondo, Athletics). The view instantly filters to your team.',
+        a: 'Use the Sport and Gender filter controls at the top of the Medical view and inside the health check creation form. The roster and medical logs immediately isolate to your sport and team.',
       },
       {
         q: 'Q3: What should I do if an athlete\'s accreditation number is misspelled?',
         a: 'Accreditation numbers are locked to official PSC Batang Pinoy badges. Bring the athlete\'s physical tournament badge to the Delegation Secretariat Desk at Hotel HQ Room 101 to update the master roster.',
       },
       {
-        q: 'Q4: How do I practice using the app before competition begins?',
-        a: 'Tap the top header toggle and switch to [ PRACTICE ] mode (amber flask). Practice entering dummy bouts and test training drills. Once finished, switch back to [ LIVE ] mode for official records.',
+        q: 'Q4: Why does the app open in Practice mode when I log in?',
+        a: 'Until December 9, 2026, all logins default into [ PRACTICE ] sandbox mode for pre-tournament staff drills. Any manual switch to [ LIVE ] mode is logged immutably in the City Audit Trail.',
       },
     ];
 
@@ -780,16 +836,16 @@ export function exportCoachManualPDF() {
 
     curY += 44;
 
-    // Victory Banner at Bottom
+    // Delegation Motto Banner at Bottom
     doc.setFillColor(30, 58, 138);
-    doc.roundedRect(marginX, curY, contentWidth, 14, 2, 2, 'F');
+    doc.roundedRect(marginX, curY, contentWidth, 16, 2, 2, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(FONT_SECTION_TITLE);
     doc.setTextColor(251, 191, 36);
-    doc.text('LAKANG BAISANON! DAD-A ANG KADAUGAN ALANG SA BAIS CITY!', pageWidth / 2, curY + 6.5, { align: 'center' });
+    doc.text('MATAHUM: The Pillar of Bais Sports', pageWidth / 2, curY + 6.5, { align: 'center' });
     doc.setFontSize(FONT_BODY);
     doc.setTextColor(255, 255, 255);
-    doc.text('City Government of Bais • Batang Pinoy National Championships 2026', pageWidth / 2, curY + 11, { align: 'center' });
+    doc.text('DISCIPLINED, ACCOUNTABLE, RESILIENT, EXCELLENT', pageWidth / 2, curY + 12, { align: 'center' });
 
     renderFooter(doc, 6);
   }

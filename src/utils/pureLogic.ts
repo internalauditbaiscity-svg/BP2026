@@ -130,3 +130,26 @@ export function computeTrainingSummary(trainings: TrainingRecord[]) {
 
   return { totalMinutes, totalHours, sessionsCount, hoursBySport };
 }
+
+/**
+ * Filter delegation members by sport and gender for athlete intake and selection
+ */
+export function filterMembersBySportAndGender(
+  members: DelegationMember[],
+  sportFilter: string = 'All',
+  genderFilter: string = 'All'
+): DelegationMember[] {
+  return members.filter((m) => {
+    if (sportFilter !== 'All' && m.sport !== sportFilter) return false;
+    if (genderFilter !== 'All' && m.gender !== genderFilter) return false;
+    return true;
+  });
+}
+
+/**
+ * Validates whether the current date is in the practice default period (until Dec 9, 2026 23:59:59)
+ */
+export function isPracticeDefaultActive(currentDate: Date = new Date()): boolean {
+  const cutoff = new Date('2026-12-09T23:59:59');
+  return currentDate <= cutoff;
+}

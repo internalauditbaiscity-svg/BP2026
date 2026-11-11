@@ -6,7 +6,9 @@ import {
   computeTournamentTally,
   computeMealStats,
   searchMembers,
-  computeTrainingSummary
+  computeTrainingSummary,
+  filterMembersBySportAndGender,
+  isPracticeDefaultActive
 } from './pureLogic';
 import { DelegationMember, WinLossRecord, MealRecord, TrainingRecord } from '../types';
 
@@ -89,4 +91,39 @@ test('computeTrainingSummary calculates hours and sessions', () => {
   assert.equal(summary.totalHours, '3.5');
   assert.equal(summary.hoursBySport['Arnis'], 2);
   assert.equal(summary.hoursBySport['Taekwondo'], 1.5);
+});
+
+test('filterMembersBySportAndGender properly narrows down delegation list', () => {
+  const members: DelegationMember[] = [
+    { id: '1', fullName: 'Carlos Yulo Jr', role: 'Athlete', sport: 'Taekwondo', gender: 'Male', age: 15, billetingRoom: 'Room 204', emergencyContact: '', accreditationNumber: '', status: 'Active', env: 'live', createdAt: '' },
+    { id: '2', fullName: 'Elena Toribio', role: 'Athlete', sport: 'Arnis', gender: 'Female', age: 16, billetingRoom: 'Room 101', emergencyContact: '', accreditationNumber: '', status: 'Active', env: 'live', createdAt: '' },
+    { id: '3', fullName: 'Maria Clara', role: 'Athlete', sport: 'Taekwondo', gender: 'Female', age: 14, billetingRoom: 'Room 205', emergencyContact: '', accreditationNumber: '', status: 'Active', env: 'live', createdAt: '' },
+    { id: '4', fullName: 'Pedro Santos', role: 'Athlete', sport: 'Arnis', gender: 'Male', age: 15, billetingRoom: 'Room 102', emergencyContact: '', accreditationNumber: '', status: 'Active', env: 'live', createdAt: '' },
+  ];
+
+  // All / All
+  assert.equal(filterMembersBySportAndGender(members, 'All', 'All').length, 4);
+  // Sport Taekwondo / All
+  assert.equal(filterMembersBySportAndGender(members, 'Taekwondo', 'All').length, 2);
+  // Sport Taekwondo / Female
+  const tkdFemales = filterMembersBySportAndGender(members, 'Taekwondo', 'Female');
+  assert.equal(tkdFemales.length, 1);
+  assert.equal(tkdFemales[0].fullName, 'Maria Clara');
+  // All / Male
+  assert.equal(filterMembersBySportAndGender(members, 'All', 'Male').length, 2);
+  // Arnis / Male
+  const arnisMales = filterMembersBySportAndGender(members, 'Arnis', 'Male');
+  assert.equal(arnisMales.length, 1);
+  assert.equal(arnisMales[0].fullName, 'Pedro Santos');
+});
+
+test('isPracticeDefaultActive correctly determines practice mode period before Dec 9 2026', () => {
+  // Nov 2026 -> true
+  assert.equal(isPracticeDefaultActive(new Date('2026-11-05T12:00:00')), true);
+  // Dec 9 2026 23:00 -> true
+  assert.equal(isPracticeDefaultActive(new Date('2026-12-09T23:00:00')), true);
+  // Dec 10 2026 00:01 (tournament start) -> false
+  assert.equal(isPracticeDefaultActive(new Date('2026-12-10T00:01:00')), false);
+  // Dec 15 2026 -> false
+  assert.equal(isPracticeDefaultActive(new Date('2026-12-15T12:00:00')), false);
 });

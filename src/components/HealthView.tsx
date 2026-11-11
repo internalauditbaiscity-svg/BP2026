@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   HeartPulse, 
   Thermometer, 
@@ -11,7 +11,8 @@ import {
   ShieldAlert, 
   Activity, 
   X,
-  Table
+  Table,
+  Users
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
@@ -19,6 +20,18 @@ import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 import { AdminDeleteAllModal } from './AdminDeleteAllModal';
 import { PreviewListModal, PreviewColumn } from './PreviewListModal';
 import { HealthRecord, SportType } from '../types';
+
+const ALL_SPORTS: SportType[] = [
+  'Arnis',
+  'Taekwondo',
+  'Athletics',
+  'Futsal',
+  '3x3 Basketball',
+  'Beach Volleyball',
+  'Badminton',
+  'Table Tennis',
+  'General',
+];
 
 export const HealthView: React.FC = () => {
   const { members, healthLogs, logHealth, deleteHealthLog, deleteAllHealthLogs } = useData();
@@ -39,20 +52,78 @@ export const HealthView: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filters
+  // Form Filter State (to narrow down athlete dropdown selection)
+  const [formSportFilter, setFormSportFilter] = useState<string>(() => {
+    return currentUser?.sport && currentUser.sport !== 'General' ? currentUser.sport : 'All';
+  });
+  const [formGenderFilter, setFormGenderFilter] = useState<'All' | 'Male' | 'Female'>('All');
+
+  // Main List Filters
+  const [sportFilter, setSportFilter] = useState<string>('All');
+  const [genderFilter, setGenderFilter] = useState<'All' | 'Male' | 'Female'>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Holds' | 'Cleared'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Delete modal
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; desc: string } | null>(null);
 
-  const selectedMember = members.find(m => m.id === memberId);
+  // Quick lookup for members
+  const membersMap = useMemo(() => {
+    const map = new Map<string, (typeof members)[0]>();
+    members.forEach((m) => map.set(m.id, m));
+    return map;
+  }, [members]);
+
+  // Filtered members for the athlete intake form dropdown
+  const formFilteredMembers = useMemo(() => {
+    return members.filter((m) => {
+      if (formSportFilter !== 'All' && m.sport !== formSportFilter) return false;
+      if (formGenderFilter !== 'All' && m.gender !== formGenderFilter) return false;
+      return true;
+    });
+  }, [members, formSportFilter, formGenderFilter]);
+
+  const selectedMember = members.find((m) => m.id === memberId);
 
   const handleOpenCreate = () => {
-    if (members.length > 0 && !memberId) {
+    const initialSport = currentUser?.sport && currentUser.sport !== 'General' ? currentUser.sport : 'All';
+    setFormSportFilter(initialSport);
+    setFormGenderFilter('All');
+    const matched = members.filter((m) => initialSport === 'All' || m.sport === initialSport);
+    if (matched.length > 0) {
+      setMemberId(matched[0].id);
+    } else if (members.length > 0) {
       setMemberId(members[0].id);
     }
     setShowForm(true);
+  };
+
+  const handleFormSportChange = (sport: string) => {
+    setFormSportFilter(sport);
+    const nextFiltered = members.filter((m) => {
+      if (sport !== 'All' && m.sport !== sport) return false;
+      if (formGenderFilter !== 'All' && m.gender !== formGenderFilter) return false;
+      return true;
+    });
+    if (nextFiltered.length > 0 && !nextFiltered.some((m) => m.id === memberId)) {
+      setMemberId(nextFiltered[0].id);
+    } else if (nextFiltered.length === 0) {
+      setMemberId('');
+    }
+  };
+
+  const handleFormGenderChange = (gender: 'All' | 'Male' | 'Female') => {
+    setFormGenderFilter(gender);
+    const nextFiltered = members.filter((m) => {
+      if (formSportFilter !== 'All' && m.sport !== formSportFilter) return false;
+      if (gender !== 'All' && m.gender !== gender) return false;
+      return true;
+    });
+    if (nextFiltered.length > 0 && !nextFiltered.some((m) => m.id === memberId)) {
+      setMemberId(nextFiltered[0].id);
+    } else if (nextFiltered.length === 0) {
+      setMemberId('');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -95,15 +166,24 @@ export const HealthView: React.FC = () => {
     setDeleteTarget(null);
   };
 
-  const filteredLogs = healthLogs.filter(h => {
+  const filteredLogs = healthLogs.filter((h) => {
     if (statusFilter === 'Holds' && h.clearedToPlay) return false;
     if (statusFilter === 'Cleared' && !h.clearedToPlay) return false;
+    if (sportFilter !== 'All' && h.sport !== sportFilter) return false;
+
+    const member = membersMap.get(h.memberId);
+    if (genderFilter !== 'All') {
+      if (member && member.gender !== genderFilter) return false;
+    }
+
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
         h.memberName.toLowerCase().includes(q) ||
         h.sport.toLowerCase().includes(q) ||
-        (h.injuryType && h.injuryType.toLowerCase().includes(q))
+        (member?.gender && member.gender.toLowerCase().includes(q)) ||
+        (h.injuryType && h.injuryType.toLowerCase().includes(q)) ||
+        (h.notes && h.notes.toLowerCase().includes(q))
       );
     }
     return true;
@@ -112,6 +192,7 @@ export const HealthView: React.FC = () => {
   const previewColumns: PreviewColumn<HealthRecord>[] = [
     { header: 'Date & Time', accessor: (h) => `${h.date} ${h.time}`, className: 'font-mono text-xs' },
     { header: 'Member Name', accessor: (h) => h.memberName, className: 'font-bold text-slate-900 dark:text-white' },
+    { header: 'Gender', accessor: (h) => membersMap.get(h.memberId)?.gender || 'General', className: 'font-semibold text-xs' },
     { header: 'Sport', accessor: (h) => h.sport, className: 'font-semibold' },
     { header: 'Temperature', accessor: (h) => `${h.temperature}°C`, className: 'font-mono font-bold' },
     { header: 'Readiness Status', accessor: (h) => h.clearedToPlay ? 'Cleared' : 'MEDICAL HOLD' },
@@ -188,23 +269,92 @@ export const HealthView: React.FC = () => {
             </button>
           </div>
 
+          {/* Narrow Down Athlete Selection by Sport & Gender */}
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <Filter className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                <span>Filter Athletes by Sport & Gender</span>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Showing {formFilteredMembers.length} of {members.length} members
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Sport Selector */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                  Sport Discipline:
+                </label>
+                <select
+                  value={formSportFilter}
+                  onChange={(e) => handleFormSportChange(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-rose-500 outline-hidden"
+                >
+                  <option value="All">All Sports ({members.length})</option>
+                  {ALL_SPORTS.map((sp) => {
+                    const count = members.filter((m) => m.sport === sp).length;
+                    return (
+                      <option key={sp} value={sp}>
+                        {sp} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* Gender Selector Buttons */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">
+                  Gender:
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['All', 'Male', 'Female'] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => handleFormGenderChange(g)}
+                      className={`py-1.5 text-xs font-bold rounded-lg border text-center transition-all ${
+                        formGenderFilter === g
+                          ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
+                          : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {g === 'All' ? 'All' : g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             
             {/* Athlete Selection */}
             <div className="lg:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                Select Athlete / Delegation Member
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Select Athlete / Delegation Member *
+                </label>
+                {formFilteredMembers.length === 0 && (
+                  <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                    No athletes match sport/gender filter!
+                  </span>
+                )}
+              </div>
               <select
                 required
                 value={memberId}
                 onChange={(e) => setMemberId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 outline-hidden"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 outline-hidden font-medium"
               >
-                <option value="" disabled>Choose member from registry...</option>
-                {members.map(m => (
+                <option value="" disabled>
+                  {formFilteredMembers.length === 0 ? 'No members available with selected filter' : 'Choose member from filtered list...'}
+                </option>
+                {formFilteredMembers.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.fullName} ({m.role} - {m.sport}) - {m.billetingRoom}
+                    {m.fullName} • {m.gender} • {m.sport} ({m.role}) - Room {m.billetingRoom}
                   </option>
                 ))}
               </select>
@@ -407,22 +557,57 @@ export const HealthView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by athlete name, sport, or injury..."
+            placeholder="Search by athlete name, sport, gender, or injury..."
             className="w-full text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 outline-hidden"
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-          >
-            <option value="All">All Health Logs</option>
-            <option value="Holds">Medical Holds Only</option>
-            <option value="Cleared">Cleared to Play Only</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {/* Sport Filter */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">Sport:</span>
+            <select
+              value={sportFilter}
+              onChange={(e) => setSportFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
+              aria-label="Filter medical logs by sport"
+            >
+              <option value="All">All Sports</option>
+              {ALL_SPORTS.map((sp) => (
+                <option key={sp} value={sp}>{sp}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Gender Filter */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">Gender:</span>
+            <select
+              value={genderFilter}
+              onChange={(e) => setGenderFilter(e.target.value as any)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
+              aria-label="Filter medical logs by gender"
+            >
+              <option value="All">All Genders</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+
+          {/* Status Filter */}
+          <div className="flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
+              aria-label="Filter medical logs by clearance status"
+            >
+              <option value="All">All Health Logs</option>
+              <option value="Holds">Medical Holds Only</option>
+              <option value="Cleared">Cleared to Play Only</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -435,44 +620,56 @@ export const HealthView: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">
               {healthLogs.length === 0 
                 ? 'Clean build-up database. Click "Log Temperature / Injury" to start medical monitoring.' 
-                : 'No records match your search filter.'}
+                : 'No records match your selected sport, gender, or status filter.'}
             </p>
           </div>
         ) : (
-          filteredLogs.map((log) => (
-            <div
-              key={log.id}
-              className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-3"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2.5 rounded-xl ${
-                    log.hasInjury 
-                      ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400' 
-                      : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400'
-                  }`}>
-                    {log.hasInjury ? <AlertTriangle className="w-5 h-5" /> : <Thermometer className="w-5 h-5" />}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-base text-slate-900 dark:text-white">{log.memberName}</h4>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {log.sport}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        log.clearedToPlay 
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
-                          : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                      }`}>
-                        {log.clearedToPlay ? 'Cleared to Play' : 'MEDICAL HOLD'}
-                      </span>
+          filteredLogs.map((log) => {
+            const memberInfo = membersMap.get(log.memberId);
+            return (
+              <div
+                key={log.id}
+                className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2.5 rounded-xl ${
+                      log.hasInjury 
+                        ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400' 
+                        : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400'
+                    }`}>
+                      {log.hasInjury ? <AlertTriangle className="w-5 h-5" /> : <Thermometer className="w-5 h-5" />}
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Temperature: <strong className="font-mono text-slate-800 dark:text-slate-200">{log.temperature}°C</strong>
-                      {log.hasInjury && ` • Injury: ${log.injuryType} (${log.severity})`}
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="font-bold text-base text-slate-900 dark:text-white">{log.memberName}</h4>
+                        {memberInfo?.gender && (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            memberInfo.gender === 'Female'
+                              ? 'bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300'
+                              : 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                          }`}>
+                            {memberInfo.gender}
+                          </span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {log.sport}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          log.clearedToPlay 
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
+                            : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                        }`}>
+                          {log.clearedToPlay ? 'Cleared to Play' : 'MEDICAL HOLD'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Temperature: <strong className="font-mono text-slate-800 dark:text-slate-200">{log.temperature}°C</strong>
+                        {memberInfo?.billetingRoom && ` • Room ${memberInfo.billetingRoom}`}
+                        {log.hasInjury && ` • Injury: ${log.injuryType} (${log.severity}) - ${log.bodyPart || 'Unspecified'}`}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
                 <div className="flex items-center gap-3">
                   <div className="text-left sm:text-right text-xs">
@@ -499,7 +696,8 @@ export const HealthView: React.FC = () => {
                 </div>
               )}
             </div>
-          ))
+          );
+        })
         )}
       </div>
 

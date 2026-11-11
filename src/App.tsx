@@ -121,12 +121,12 @@ const MainLayout: React.FC = () => {
 
 export default function App() {
   return (
-    <DatabaseEnvProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <DatabaseEnvProvider>
         <DataProvider>
           <MainLayout />
         </DataProvider>
-      </AuthProvider>
-    </DatabaseEnvProvider>
+      </DatabaseEnvProvider>
+    </AuthProvider>
   );
 }
