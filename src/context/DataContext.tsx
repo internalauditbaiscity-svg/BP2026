@@ -14,6 +14,7 @@ import { db } from '../lib/firebase';
 import { useDatabaseEnv } from './DatabaseEnvContext';
 import { useAuth } from './AuthContext';
 import { logAuditEvent } from '../utils/audit';
+import { sortRecordsNewestFirst } from '../utils/pureLogic';
 import { 
   DelegationMember, 
   CheckInRecord, 
@@ -121,17 +122,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
               list.push({ id: docSnap.id, ...data, env: docEnv });
             }
           });
-          setter(list);
+          const sorted = sortRecordsNewestFirst(list);
+          setter(sorted);
           setSyncStatus('synced');
           // Cache locally
-          localStorage.setItem(cacheKey(colName), JSON.stringify(list));
+          localStorage.setItem(cacheKey(colName), JSON.stringify(sorted));
         }, (err) => {
           console.warn(`Firestore read warning for ${colName}:`, err.message);
           setSyncStatus('offline');
           // Load from local storage cache
           const cached = localStorage.getItem(cacheKey(colName));
           if (cached) {
-            setter(JSON.parse(cached));
+            setter(sortRecordsNewestFirst(JSON.parse(cached)));
           }
         });
         unsubs.push(unsub);
@@ -146,15 +148,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     subscribe('win_loss_records', setWinLossRecords);
     subscribe('training_logs', setTrainingLogs);
     subscribe('meal_logs', setMealLogs);
-    subscribe('audit_logs', (list) => {
-      // Sort newest first
-      const sorted = [...list].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-      setAuditLogs(sorted);
-    });
-    subscribe('notifications', (list) => {
-      const sorted = [...list].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      setNotifications(sorted);
-    });
+    subscribe('audit_logs', setAuditLogs);
+    subscribe('notifications', setNotifications);
 
     return () => {
       unsubs.forEach(fn => fn());
@@ -199,20 +194,23 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const batchAddMembers = async (membersList: Omit<DelegationMember, 'id' | 'createdAt' | 'env'>[]): Promise<number> => {
     let count = 0;
     const createdMembers: DelegationMember[] = [];
-    for (const m of membersList) {
-      const memberId = 'mem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+    const baseMs = Date.now();
+    for (let idx = 0; idx < membersList.length; idx++) {
+      const m = membersList[idx];
+      const memberId = 'mem_' + (baseMs + idx) + '_' + Math.random().toString(36).substring(2, 9);
+      const iso = new Date(baseMs + idx).toISOString();
       const docData: DelegationMember = {
         ...m,
         id: memberId,
         env,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: iso,
+        updatedAt: iso,
       };
       createdMembers.push(docData);
       setDoc(doc(db, 'members', memberId), docData).catch(() => {});
       count++;
     }
-    setMembers(prev => [...createdMembers, ...prev]);
+    setMembers(prev => sortRecordsNewestFirst([...createdMembers, ...prev]));
     if (currentUser) {
       await logAuditEvent(
         currentUser.email,
@@ -661,7 +659,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let count = 0;
     const newRecords: MealRecord[] = [];
 
-    for (const mem of members) {
+    const baseMs = Date.now();
+    for (let idx = 0; idx < members.length; idx++) {
+      const mem = members[idx];
       // Check if meal already exists for this member on this date & mealType
       const existing = mealLogs.some(m => m.date === date && m.mealType === mealType && m.memberId === mem.id);
       if (!existing) {
@@ -676,6 +676,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           sport: mem.sport,
           claimed: false,
           env,
+          createdAt: new Date(baseMs + idx).toISOString(),
         };
         newRecords.push(record);
         count++;
@@ -684,7 +685,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (newRecords.length > 0) {
-      setMealLogs(prev => [...newRecords, ...prev]);
+      setMealLogs(prev => sortRecordsNewestFirst([...newRecords, ...prev]));
     }
     return count;
   };

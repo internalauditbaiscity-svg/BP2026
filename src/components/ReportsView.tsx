@@ -4,14 +4,13 @@ import {
   Download, 
   FileSpreadsheet, 
   ShieldAlert, 
-  Search, 
-  Filter, 
   Calendar, 
   History, 
-  CheckCircle,
-  Clock,
-  BookOpen
+  BookOpen,
+  Table
 } from 'lucide-react';
+import { PreviewListModal, PreviewColumn } from './PreviewListModal';
+import { AuditRecord } from '../types';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
 import { useDatabaseEnv } from '../context/DatabaseEnvContext';
@@ -30,7 +29,6 @@ import { computeTournamentTally, computeMealStats, computeTrainingSummary } from
 
 export const ReportsView: React.FC = () => {
   const { 
-    members, 
     checkins, 
     trainingLogs, 
     healthLogs, 
@@ -42,8 +40,8 @@ export const ReportsView: React.FC = () => {
   const { env } = useDatabaseEnv();
 
   const [selectedDate, setSelectedDate] = useState('2026-12-10');
-  const [auditSearch, setAuditSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('All');
+  const [showAuditPreview, setShowAuditPreview] = useState(false);
 
   // Strict Administrator guard
   if (!isAdmin) {
@@ -230,17 +228,70 @@ export const ReportsView: React.FC = () => {
 
   const filteredAuditLogs = auditLogs.filter(a => {
     if (actionFilter !== 'All' && a.actionType !== actionFilter) return false;
-    if (auditSearch) {
-      const q = auditSearch.toLowerCase();
-      return (
-        a.userEmail.toLowerCase().includes(q) ||
-        a.userName.toLowerCase().includes(q) ||
-        a.details.toLowerCase().includes(q) ||
-        a.targetEntity.toLowerCase().includes(q)
-      );
-    }
     return true;
   });
+
+  const auditColumns: PreviewColumn<AuditRecord>[] = [
+    {
+      header: 'Timestamp',
+      width: '145px',
+      accessor: (log) => new Date(log.timestamp).toLocaleString(),
+      csvAccessor: (log) => log.timestamp,
+      className: 'font-mono tabular-nums text-[11px] text-slate-500',
+    },
+    {
+      header: 'User & Role',
+      width: '160px',
+      accessor: (log) => (
+        <div>
+          <div className="font-bold text-slate-900 dark:text-white">{log.userName}</div>
+          <div className="text-[10px] text-slate-400">{log.userRole}</div>
+        </div>
+      ),
+      csvAccessor: (log) => `${log.userName} (${log.userRole})`,
+    },
+    {
+      header: 'Action Type',
+      width: '130px',
+      accessor: (log) => (
+        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          log.actionType === 'DELETE_RECORD'
+            ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400'
+            : log.actionType === 'LOGIN'
+            ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400'
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        }`}>
+          {log.actionType}
+        </span>
+      ),
+      csvAccessor: (log) => log.actionType,
+    },
+    {
+      header: 'Target',
+      width: '105px',
+      accessor: (log) => log.targetEntity,
+      className: 'font-mono text-[11px]',
+    },
+    {
+      header: 'Details',
+      width: '280px',
+      accessor: (log) => log.details,
+    },
+    {
+      header: 'DB Env',
+      width: '80px',
+      accessor: (log) => (
+        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+          log.env === 'live'
+            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+            : 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
+        }`}>
+          {log.env}
+        </span>
+      ),
+      csvAccessor: (log) => log.env.toUpperCase(),
+    },
+  ];
 
   return (
     <div className="space-y-8 pb-20 lg:pb-8">
@@ -446,115 +497,58 @@ export const ReportsView: React.FC = () => {
 
       </div>
 
-      {/* Complete Audit Trail Section */}
-      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <History className="w-5 h-5 text-purple-600" />
-            <h3 className="font-bold text-slate-900 dark:text-white text-base">
-              Complete Security & Submission Audit Trail
-            </h3>
-          </div>
-          <span className="text-xs text-slate-500">
-            Automatic logging of all actions for administrative verification
-          </span>
+      {/* Complete Audit Trail Preview-Only Section */}
+      <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-center space-y-3">
+        <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+          <History className="w-6 h-6" />
         </div>
-
-        {/* Audit Search and Action Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-slate-50 dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-            <Search className="w-3.5 h-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={auditSearch}
-              onChange={(e) => setAuditSearch(e.target.value)}
-              placeholder="Search audit trail by user, action, or details..."
-              className="w-full bg-transparent outline-hidden text-slate-900 dark:text-white"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-            >
-              <option value="All">All Audit Actions</option>
-              <option value="LOGIN">User Logins</option>
-              <option value="SUBMIT_CHECKIN">Check-In Submissions</option>
-              <option value="LOG_TRAINING">Training Logs</option>
-              <option value="DELETE_RECORD">Data Deletions</option>
-              <option value="UPDATE_RECORD">Record Updates</option>
-              <option value="USER_MANAGEMENT">User Administration</option>
-              <option value="EXPORT_REPORT">Report Extractions</option>
-            </select>
-          </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+            Complete Security & Submission Audit Trail ({auditLogs.length} Events)
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Audit records are hidden from the main workspace to minimize display usage. Open Preview List to inspect, filter, search, print, or export logs.
+          </p>
         </div>
-
-        {/* Audit Logs Table */}
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-2.5 px-3">Timestamp</th>
-                <th className="py-2.5 px-3">User & Role</th>
-                <th className="py-2.5 px-3">Action Type</th>
-                <th className="py-2.5 px-3">Target</th>
-                <th className="py-2.5 px-3">Details</th>
-                <th className="py-2.5 px-3">DB Env</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
-              {filteredAuditLogs.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    No audit records logged yet in this filter.
-                  </td>
-                </tr>
-              ) : (
-                filteredAuditLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-slate-500">
-                      {new Date(log.timestamp).toLocaleString()}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-bold text-slate-900 dark:text-white">{log.userName}</div>
-                      <div className="text-[10px] text-slate-400">{log.userRole}</div>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        log.actionType === 'DELETE_RECORD' 
-                          ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400' 
-                          : log.actionType === 'LOGIN' 
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400' 
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}>
-                        {log.actionType}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px]">
-                      {log.targetEntity}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">
-                      {log.details}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        log.env === 'live' 
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' 
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
-                      }`}>
-                        {log.env}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowAuditPreview(true)}
+            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+          >
+            <Table className="w-4 h-4 text-purple-400" />
+            <span>Preview Audit Trail ({auditLogs.length})</span>
+          </button>
         </div>
       </div>
+
+      <PreviewListModal
+        isOpen={showAuditPreview}
+        onClose={() => setShowAuditPreview(false)}
+        moduleTitle="Security & Submission Audit Trail"
+        categoryName="Audit Event"
+        data={filteredAuditLogs}
+        columns={auditColumns}
+        getItemId={(a) => a.id}
+        hideScopeToggle
+        hideSportFilter
+        extraFilters={
+          <select
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-hidden"
+          >
+            <option value="All">All Audit Actions</option>
+            <option value="LOGIN">User Logins</option>
+            <option value="SUBMIT_CHECKIN">Check-In Submissions</option>
+            <option value="LOG_TRAINING">Training Logs</option>
+            <option value="DELETE_RECORD">Data Deletions</option>
+            <option value="UPDATE_RECORD">Record Updates</option>
+            <option value="USER_MANAGEMENT">User Administration</option>
+            <option value="EXPORT_REPORT">Report Extractions</option>
+          </select>
+        }
+      />
 
     </div>
   );

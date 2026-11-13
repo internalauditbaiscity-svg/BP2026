@@ -4,6 +4,7 @@ import { collection, onSnapshot, doc, setDoc, getDocs, deleteDoc } from 'firebas
 import { auth, googleProvider, db } from '../lib/firebase';
 import { AppUserRecord, UserRole, SportType } from '../types';
 import { logAuditEvent } from '../utils/audit';
+import { sortRecordsNewestFirst } from '../utils/pureLogic';
 
 export interface AuthUser {
   id: string;
@@ -195,7 +196,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           snapshot.forEach((docSnap) => {
             list.push({ id: docSnap.id, ...docSnap.data() } as AppUserRecord);
           });
-          setAppUsers(list);
+          setAppUsers(sortRecordsNewestFirst(list));
 
           // Real-time check: If currentUser's role access was modified in Firestore
           if (currentUser) {
@@ -338,7 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!snap.empty) {
         const list: AppUserRecord[] = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() } as AppUserRecord));
-        setAppUsers(list);
+        setAppUsers(sortRecordsNewestFirst(list));
       }
     } catch (err) {
       console.warn('refreshUsers error:', err);
@@ -351,7 +352,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...userData,
       id: newId,
       roleVersion: 1,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: new Date().toISOString(),
     };
 
     try {
@@ -359,7 +360,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       console.warn('Could not write user to Firestore, keeping locally:', e);
     }
-    setAppUsers(prev => [newUser, ...prev]);
+    setAppUsers(prev => sortRecordsNewestFirst([newUser, ...prev]));
     if (currentUser) {
       await logAuditEvent(
         currentUser.email,

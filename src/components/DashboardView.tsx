@@ -12,12 +12,7 @@ import {
   Trash2, 
   ArrowRight,
   ShieldCheck,
-  Award,
-  Sparkles,
-  Flame,
-  Activity,
-  CheckCircle2,
-  Clock
+  Sparkles
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useDatabaseEnv } from '../context/DatabaseEnvContext';
@@ -41,7 +36,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     clearPracticeData 
   } = useData();
   const { isLive } = useDatabaseEnv();
-  const { currentUser, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
 
   const medalTally = computeTournamentTally(winLossRecords);
   const mealStats = computeMealStats(mealLogs);
@@ -51,11 +46,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const maleAthletes = activeAthletes.filter(m => m.gender === 'Male').length;
   const femaleAthletes = activeAthletes.filter(m => m.gender === 'Female').length;
   const coachesCount = members.filter(m => m.role === 'Coach').length;
-  const chaperonesCount = members.filter(m => m.role === 'Chaperone').length;
   const medicalHoldsCount = members.filter(m => m.status === 'Medical Hold').length;
-
-  // Latest checkins
-  const recentCheckins = checkins.slice(0, 4);
 
   // The 8 Authorized Bais City sports disciplines
   const sportsList: SportType[] = [
@@ -339,54 +330,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </button>
             </div>
 
-            {recentCheckins.length === 0 ? (
-              <div className="py-12 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
-                  <MapPin className="w-6 h-6" />
-                </div>
-                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No Check-In Logs Recorded Yet</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                  {isLive ? 'The tournament database is clean and ready. Submit initial team check-ins to populate.' : 'No check-in logs in practice mode yet.'}
-                </p>
-                <button
-                  onClick={() => onNavigate('checkin')}
-                  className="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md inline-flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" /> Log First Whereabouts
-                </button>
+            <div className="py-8 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-2.5">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                <MapPin className="w-5 h-5" />
               </div>
-            ) : (
-              <div className="space-y-3">
-                {recentCheckins.map((chk, idx) => (
-                  <div 
-                    key={`${chk.id}-${idx}`} 
-                    className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">{chk.location}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
-                          {chk.sport}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">
-                        {chk.activity} • <span className="font-bold text-emerald-600 dark:text-emerald-400">{chk.participantNames.length} athletes logged</span>
-                      </p>
-                      {chk.remarks && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">"{chk.remarks}"</p>
-                      )}
-                    </div>
-                    <div className="text-left sm:text-right shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                      <div className="inline-flex items-center gap-1 font-mono font-bold text-slate-800 dark:text-slate-200 bg-slate-200/60 dark:bg-slate-700/60 px-2 py-0.5 rounded-lg text-[11px]">
-                        <Clock className="w-3 h-3 text-amber-500" />
-                        {chk.timeWindow}
-                      </div>
-                      <div className="text-[10px] mt-1 text-slate-500">By {chk.submittedBy}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">
+                {checkins.length === 0
+                  ? 'No Check-In Logs Recorded Yet'
+                  : `${checkins.length} Check-In Record${checkins.length === 1 ? '' : 's'} Stored`}
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                {checkins.length === 0
+                  ? (isLive ? 'The tournament database is clean and ready. Submit initial team check-ins to populate.' : 'No check-in logs in practice mode yet.')
+                  : 'Created records are hidden from the main workspace to minimize display usage. Open Whereabouts and tap Preview List to inspect entries.'}
+              </p>
+              <button
+                onClick={() => onNavigate('checkin')}
+                className="mt-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md inline-flex items-center gap-2"
+              >
+                {checkins.length === 0 ? <Plus className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                <span>{checkins.length === 0 ? 'Log First Whereabouts' : 'Open Whereabouts & Preview'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Tournament Daily Timeline Banner */}

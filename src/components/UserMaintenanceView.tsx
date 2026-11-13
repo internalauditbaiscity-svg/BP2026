@@ -7,17 +7,15 @@ import {
   ShieldAlert, 
   Check, 
   X, 
-  Users, 
   KeyRound, 
   Pencil, 
-  Mail, 
-  Award,
-  Printer,
-  Download,
-  Upload
+  Table,
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
+import { PreviewListModal, PreviewColumn } from './PreviewListModal';
 import { UserRole, SportType, AppUserRecord } from '../types';
 
 export const UserMaintenanceView: React.FC = () => {
@@ -31,8 +29,7 @@ export const UserMaintenanceView: React.FC = () => {
     toggleUserDeletePermission,
     toggleUserPrintPermission,
     toggleUserCsvPermission,
-    toggleUserUploadCsvPermission,
-    refreshUsers
+    toggleUserUploadCsvPermission
   } = useAuth();
 
   const [showAddForm, setShowAddForm] = useState(false);
@@ -46,6 +43,8 @@ export const UserMaintenanceView: React.FC = () => {
   const [canExportCsvAllowed, setCanExportCsvAllowed] = useState(true);
   const [canUploadCsvAllowed, setCanUploadCsvAllowed] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [lastSavedMsg, setLastSavedMsg] = useState<string | null>(null);
 
   // Edit role modal state
   const [editingUser, setEditingUser] = useState<AppUserRecord | null>(null);
@@ -95,6 +94,7 @@ export const UserMaintenanceView: React.FC = () => {
         canUploadCsv: canUploadCsvAllowed,
       });
 
+      setLastSavedMsg(`User access provisioned for ${fullName.trim()} (${role} • ${sport}).`);
       setShowAddForm(false);
       setEmail('');
       setFullName('');
@@ -136,6 +136,169 @@ export const UserMaintenanceView: React.FC = () => {
     setDeleteTarget(null);
   };
 
+  const userPreviewColumns: PreviewColumn<AppUserRecord>[] = [
+    {
+      header: 'User Details',
+      width: '210px',
+      accessor: (u) => {
+        const isCurrent = currentUser?.email.toLowerCase() === u.email.toLowerCase();
+        return (
+          <div className="break-words [overflow-wrap:anywhere]">
+            <div className="font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
+              <span>{u.fullName}</span>
+              {isCurrent && (
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  YOU
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono break-words [overflow-wrap:anywhere]">{u.email}</div>
+          </div>
+        );
+      },
+      csvAccessor: (u) => `${u.fullName} (${u.email})`,
+    },
+    {
+      header: 'Role',
+      width: '125px',
+      accessor: (u) => (
+        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          u.role === 'Administrator'
+            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+            : u.role === 'Coach'
+            ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300'
+            : u.role === 'Medical Staff'
+            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300'
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        }`}>
+          {u.role}
+        </span>
+      ),
+      csvAccessor: (u) => u.role,
+    },
+    {
+      header: 'Sport',
+      width: '105px',
+      accessor: (u) => <span className="font-semibold text-slate-700 dark:text-slate-300">{u.sport || 'General'}</span>,
+      csvAccessor: (u) => u.sport || 'General',
+    },
+    {
+      header: 'Delete Rights',
+      accessor: (u) => u.role === 'Administrator' ? (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+          <Check className="w-3 h-3" /> Admin
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleUserDeletePermission(u.id, u.canDelete === false ? true : false);
+          }}
+          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all inline-flex items-center gap-1 border ${
+            u.canDelete !== false
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+          }`}
+        >
+          {u.canDelete !== false ? <><Check className="w-3 h-3" /><span>Allowed</span></> : <><X className="w-3 h-3" /><span>Disabled</span></>}
+        </button>
+      ),
+      csvAccessor: (u) => (u.role === 'Administrator' || u.canDelete !== false) ? 'Allowed' : 'Disabled',
+    },
+    {
+      header: 'Print Report',
+      accessor: (u) => u.role === 'Administrator' ? (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+          <Check className="w-3 h-3" /> Admin
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleUserPrintPermission(u.id, u.canPrint === false ? true : false);
+          }}
+          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all inline-flex items-center gap-1 border ${
+            u.canPrint !== false
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+          }`}
+        >
+          {u.canPrint !== false ? <><Check className="w-3 h-3" /><span>Allowed</span></> : <><X className="w-3 h-3" /><span>Disabled</span></>}
+        </button>
+      ),
+      csvAccessor: (u) => (u.role === 'Administrator' || u.canPrint !== false) ? 'Allowed' : 'Disabled',
+    },
+    {
+      header: 'Export CSV',
+      accessor: (u) => u.role === 'Administrator' ? (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+          <Check className="w-3 h-3" /> Admin
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleUserCsvPermission(u.id, u.canExportCsv === false ? true : false);
+          }}
+          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all inline-flex items-center gap-1 border ${
+            u.canExportCsv !== false
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+          }`}
+        >
+          {u.canExportCsv !== false ? <><Check className="w-3 h-3" /><span>Allowed</span></> : <><X className="w-3 h-3" /><span>Disabled</span></>}
+        </button>
+      ),
+      csvAccessor: (u) => (u.role === 'Administrator' || u.canExportCsv !== false) ? 'Allowed' : 'Disabled',
+    },
+    {
+      header: 'Upload CSV',
+      accessor: (u) => u.role === 'Administrator' ? (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+          <Check className="w-3 h-3" /> Admin
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleUserUploadCsvPermission(u.id, u.canUploadCsv === false ? true : false);
+          }}
+          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all inline-flex items-center gap-1 border ${
+            u.canUploadCsv !== false
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+          }`}
+        >
+          {u.canUploadCsv !== false ? <><Check className="w-3 h-3" /><span>Allowed</span></> : <><X className="w-3 h-3" /><span>Disabled</span></>}
+        </button>
+      ),
+      csvAccessor: (u) => (u.role === 'Administrator' || u.canUploadCsv !== false) ? 'Allowed' : 'Disabled',
+    },
+    {
+      header: 'Status',
+      width: '85px',
+      accessor: (u) => (
+        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          u.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+        }`}>
+          {u.status}
+        </span>
+      ),
+      csvAccessor: (u) => u.status,
+    },
+    {
+      header: 'Created',
+      width: '96px',
+      accessor: (u) => (u.createdAt ? u.createdAt.slice(0, 10) : '-'),
+      csvAccessor: (u) => u.createdAt || '',
+      className: 'font-mono tabular-nums text-[11px] text-slate-500',
+    },
+  ];
+
   return (
     <div className="space-y-6 pb-20 lg:pb-8">
       
@@ -153,13 +316,25 @@ export const UserMaintenanceView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
-        >
-          {showAddForm ? <X className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-          {showAddForm ? 'Cancel Creation' : 'Create New User Access'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 shrink-0 border border-slate-300 dark:border-slate-700"
+            title="View authorized app users in Preview List"
+          >
+            <Table className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Preview List</span>
+          </button>
+
+          <button
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
+          >
+            {showAddForm ? <X className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+            {showAddForm ? 'Cancel Creation' : 'Create New User Access'}
+          </button>
+        </div>
       </div>
 
       {/* Role Definitions Architecture Card */}
@@ -392,224 +567,59 @@ export const UserMaintenanceView: React.FC = () => {
         </form>
       )}
 
-      {/* Users Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900 dark:text-white text-base">
-            Authorized App User Credentials ({appUsers.length})
-          </h3>
-          <span className="text-xs text-slate-500">
-            Stored in cloud authentication & database
-          </span>
+      {/* Creation Confirmation Banner */}
+      {lastSavedMsg && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div>
+              <span className="font-bold block">User Credential Saved</span>
+              <span>{lastSavedMsg} Open <strong>Preview List</strong> to manage roles and permissions.</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPreviewModal(true)}
+              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Open Preview List
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastSavedMsg(null)}
+              className="p-1.5 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-lg"
+              aria-label="Dismiss message"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-bold uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-3">User Details</th>
-                <th className="py-3 px-2.5">Role</th>
-                <th className="py-3 px-2.5">Sport</th>
-                <th className="py-3 px-2.5">Delete Rights</th>
-                <th className="py-3 px-2.5">Print Report</th>
-                <th className="py-3 px-2.5">Export CSV</th>
-                <th className="py-3 px-2.5">Upload CSV</th>
-                <th className="py-3 px-2.5">Status</th>
-                <th className="py-3 px-2.5">Created</th>
-                <th className="py-3 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
-              {appUsers.map((u) => {
-                const isCurrent = currentUser?.email.toLowerCase() === u.email.toLowerCase();
-                return (
-                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-3 px-3">
-                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        {u.fullName}
-                        {isCurrent && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            YOU
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                    </td>
-                    <td className="py-3 px-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        u.role === 'Administrator' 
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' 
-                          : u.role === 'Coach' 
-                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300' 
-                          : u.role === 'Medical Staff'
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="py-3 px-2.5">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">{u.sport || 'General'}</span>
-                    </td>
-                    <td className="py-3 px-2.5">
-                      {u.role === 'Administrator' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                          <Check className="w-3 h-3" /> Admin Protected
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleUserDeletePermission(u.id, u.canDelete === false ? true : false)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 border shadow-2xs ${
-                            u.canDelete !== false
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100'
-                          }`}
-                          title="Click to toggle delete permission for this user"
-                        >
-                          {u.canDelete !== false ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span>Allowed</span>
-                            </>
-                          ) : (
-                            <>
-                              <X className="w-3 h-3 text-rose-600" />
-                              <span>Disabled</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                    <td className="py-3 px-2.5">
-                      {u.role === 'Administrator' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                          <Check className="w-3 h-3" /> Admin Protected
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleUserPrintPermission(u.id, u.canPrint === false ? true : false)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 border shadow-2xs ${
-                            u.canPrint !== false
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100'
-                          }`}
-                          title="Click to toggle Print Report permission in preview modal for this user"
-                        >
-                          {u.canPrint !== false ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span>Allowed</span>
-                            </>
-                          ) : (
-                            <>
-                              <X className="w-3 h-3 text-rose-600" />
-                              <span>Disabled</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                    <td className="py-3 px-2.5">
-                      {u.role === 'Administrator' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                          <Check className="w-3 h-3" /> Admin Protected
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleUserCsvPermission(u.id, u.canExportCsv === false ? true : false)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 border shadow-2xs ${
-                            u.canExportCsv !== false
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100'
-                          }`}
-                          title="Click to toggle Export to CSV permission in preview modal for this user"
-                        >
-                          {u.canExportCsv !== false ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span>Allowed</span>
-                            </>
-                          ) : (
-                            <>
-                              <X className="w-3 h-3 text-rose-600" />
-                              <span>Disabled</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                    <td className="py-3 px-2.5">
-                      {u.role === 'Administrator' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                          <Check className="w-3 h-3" /> Admin Protected
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleUserUploadCsvPermission(u.id, u.canUploadCsv === false ? true : false)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 border shadow-2xs ${
-                            u.canUploadCsv !== false
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100'
-                          }`}
-                          title="Click to toggle Registry CSV Upload permission for this user"
-                        >
-                          {u.canUploadCsv !== false ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span>Allowed</span>
-                            </>
-                          ) : (
-                            <>
-                              <X className="w-3 h-3 text-rose-600" />
-                              <span>Disabled</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                    <td className="py-3 px-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        u.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-                      }`}>
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-2.5 text-slate-500 font-mono text-[11px]">
-                      {u.createdAt}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => handleOpenEdit(u)}
-                          className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                          title="Edit User Role"
-                          aria-label={`Edit ${u.fullName}`}
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        
-                        {/* Protect self-deletion */}
-                        {!isCurrent && (
-                          <button
-                            onClick={() => setDeleteTarget({ id: u.id, name: `${u.fullName} (${u.email})` })}
-                            className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
-                            title="Delete User Credentials"
-                            aria-label={`Delete ${u.fullName}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Preview-Only Display Card (Minimizes Display Usage) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+          <UserCog className="w-6 h-6" />
+        </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+            {appUsers.length} Authorized App User{appUsers.length === 1 ? '' : 's'} Stored
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Created user credentials are hidden from the main workspace to minimize display usage. Open Preview List to inspect users, toggle permissions, edit roles, or export CSV.
+          </p>
+        </div>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+          >
+            <Table className="w-4 h-4 text-emerald-400" />
+            <span>Preview List ({appUsers.length})</span>
+          </button>
         </div>
       </div>
 
@@ -746,6 +756,48 @@ export const UserMaintenanceView: React.FC = () => {
         itemName={deleteTarget?.name || 'User Account'}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      {/* Preview Tabular Report Modal */}
+      <PreviewListModal
+        isOpen={showPreviewModal}
+        onClose={() => setShowPreviewModal(false)}
+        moduleTitle="Authorized App User Credentials"
+        categoryName="User Account"
+        data={appUsers}
+        columns={userPreviewColumns}
+        getItemSport={(u) => u.sport || 'General'}
+        getItemId={(u) => u.id}
+        renderActions={(u) => {
+          const isCurrent = currentUser?.email.toLowerCase() === u.email.toLowerCase();
+          return (
+            <div className="inline-flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPreviewModal(false);
+                  handleOpenEdit(u);
+                }}
+                className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                title="Edit User Role"
+                aria-label={`Edit ${u.fullName}`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+              {!isCurrent && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget({ id: u.id, name: `${u.fullName} (${u.email})` })}
+                  className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
+                  title="Delete User Credentials"
+                  aria-label={`Delete ${u.fullName}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          );
+        }}
       />
 
     </div>

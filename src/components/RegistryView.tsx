@@ -2,23 +2,17 @@ import React, { useState } from 'react';
 import { 
   Users, 
   UserPlus, 
-  Search, 
-  Filter, 
   Pencil, 
   Trash2, 
   X, 
   Check, 
-  Shield, 
-  Phone, 
-  Building, 
-  IdCard, 
-  AlertCircle,
   Upload,
-  Table
+  Table,
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
-import { searchMembers } from '../utils/pureLogic';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 import { AdminDeleteAllModal } from './AdminDeleteAllModal';
 import { CsvUploadModal } from './CsvUploadModal';
@@ -27,7 +21,7 @@ import { DelegationMember, SportType } from '../types';
 
 export const RegistryView: React.FC = () => {
   const { members, saveMember, batchAddMembers, deleteMember, deleteAllMembers } = useData();
-  const { currentUser, isAdmin, canDelete, canUploadCsv } = useAuth();
+  const { isAdmin, canDelete, canUploadCsv } = useAuth();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,10 +40,9 @@ export const RegistryView: React.FC = () => {
   const [accreditationNumber, setAccreditationNumber] = useState('BP-BAIS-001');
   const [status, setStatus] = useState<DelegationMember['status']>('Active');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lastSavedMsg, setLastSavedMsg] = useState<string | null>(null);
 
-  // Search & Filter
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sportFilter, setSportFilter] = useState('All');
+  // Preview Role Filter
   const [roleFilter, setRoleFilter] = useState('All');
 
   // Delete modal
@@ -110,6 +103,7 @@ export const RegistryView: React.FC = () => {
         status,
       }, editingId || undefined);
 
+      setLastSavedMsg(`${editingId ? 'Updated' : 'Registered'} ${fullName.trim()} (${role} • ${sport}).`);
       handleCancel();
     } catch (err) {
       console.error(err);
@@ -124,17 +118,19 @@ export const RegistryView: React.FC = () => {
     setDeleteTarget(null);
   };
 
-  const filteredMembers = searchMembers(members, searchQuery, sportFilter, roleFilter);
+  const previewMembers = roleFilter === 'All'
+    ? members
+    : members.filter(m => m.role === roleFilter);
 
   const previewColumns: PreviewColumn<DelegationMember>[] = [
-    { header: 'Accreditation ID', accessor: (m) => m.accreditationNumber, className: 'font-mono text-xs font-semibold' },
-    { header: 'Full Name', accessor: (m) => m.fullName, className: 'font-bold text-slate-900 dark:text-white' },
-    { header: 'Role', accessor: (m) => m.role, className: 'font-semibold' },
-    { header: 'Sport', accessor: (m) => m.sport, className: 'font-semibold text-emerald-600 dark:text-emerald-400' },
-    { header: 'Gender/Age', accessor: (m) => `${m.gender}, ${m.age}y` },
-    { header: 'Billeting Quarters', accessor: (m) => m.billetingRoom },
-    { header: 'Emergency Contact', accessor: (m) => m.emergencyContact, className: 'font-mono' },
-    { header: 'Status', accessor: (m) => m.status },
+    { header: 'Accreditation ID', accessor: (m) => m.accreditationNumber, width: '130px', className: 'font-mono tabular-nums text-xs font-semibold' },
+    { header: 'Full Name', accessor: (m) => m.fullName, width: '170px', className: 'font-bold text-slate-900 dark:text-white' },
+    { header: 'Role', accessor: (m) => m.role, width: '110px', className: 'font-semibold' },
+    { header: 'Sport', accessor: (m) => m.sport, width: '115px', className: 'font-semibold text-emerald-600 dark:text-emerald-400' },
+    { header: 'Gender/Age', accessor: (m) => `${m.gender}, ${m.age}y`, width: '96px', className: 'tabular-nums' },
+    { header: 'Billeting Quarters', accessor: (m) => m.billetingRoom, width: '135px' },
+    { header: 'Emergency Contact', accessor: (m) => m.emergencyContact, width: '130px', className: 'font-mono tabular-nums' },
+    { header: 'Status', accessor: (m) => m.status, width: '96px' },
   ];
 
   return (
@@ -388,137 +384,64 @@ export const RegistryView: React.FC = () => {
         </form>
       )}
 
-      {/* Robust Search & Filters Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rapid lookup by name, room, sport, or ID..."
-            className="w-full text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 outline-hidden"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-          >
-            <option value="All">All Roles</option>
-            <option value="Athlete">Athletes</option>
-            <option value="Coach">Coaches</option>
-            <option value="Chaperone">Chaperones</option>
-            <option value="Medical Staff">Medical Staff</option>
-            <option value="Delegation Official">Delegation Officials</option>
-          </select>
-
-          <select
-            value={sportFilter}
-            onChange={(e) => setSportFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-          >
-            <option value="All">All Sports</option>
-            <option value="Arnis">Arnis</option>
-            <option value="Taekwondo">Taekwondo</option>
-            <option value="Athletics">Athletics</option>
-            <option value="Futsal">Futsal</option>
-            <option value="3x3 Basketball">3x3 Basketball</option>
-            <option value="Beach Volleyball">Beach Volleyball</option>
-            <option value="Badminton">Badminton</option>
-            <option value="Table Tennis">Table Tennis</option>
-            <option value="General">General</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Directory Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {filteredMembers.length === 0 ? (
-          <div className="col-span-full py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
-            <Users className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <h3 className="font-bold text-sm text-slate-700 dark:text-slate-300">No Members in Registry</h3>
-            <p className="text-xs text-slate-400 mt-1">
-              {members.length === 0 
-                ? 'The database is clean. Click "Register New Member" to add athletes, coaches, and staff.' 
-                : 'No members match the search query.'}
-            </p>
-          </div>
-        ) : (
-          filteredMembers.map((m) => (
-            <div
-              key={m.id}
-              className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-emerald-500/50 transition-all space-y-3 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white text-base leading-tight">
-                      {m.fullName}
-                    </h4>
-                    <span className="text-[11px] font-mono text-slate-400 block mt-0.5">
-                      {m.accreditationNumber}
-                    </span>
-                  </div>
-
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                    m.status === 'Active' 
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' 
-                      : m.status === 'Medical Hold' 
-                      ? 'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300' 
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}>
-                    {m.status}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {m.role}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/50">
-                    {m.sport}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] bg-slate-50 dark:bg-slate-800/60 text-slate-500">
-                    {m.gender}, {m.age} yrs
-                  </span>
-                </div>
-
-                <div className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-400">
-                  <div className="flex items-center gap-1.5">
-                    <Building className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Quarters: <strong className="text-slate-700 dark:text-slate-200">{m.billetingRoom}</strong></span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Emergency: <strong className="font-mono text-slate-700 dark:text-slate-200">{m.emergencyContact}</strong></span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons: Edit and Delete */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
-                <button
-                  onClick={() => handleOpenEdit(m)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors flex items-center gap-1"
-                >
-                  <Pencil className="w-3.5 h-3.5" /> Edit
-                </button>
-                {canDelete && (
-                  <button
-                    onClick={() => setDeleteTarget({ id: m.id, name: m.fullName })}
-                    className="px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
-                  </button>
-                )}
-              </div>
+      {/* Creation Confirmation Banner */}
+      {lastSavedMsg && (
+        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5 text-xs text-blue-900 dark:text-blue-200">
+            <CheckCircle2 className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+            <div>
+              <span className="font-bold block">Delegation Member Saved</span>
+              <span>{lastSavedMsg} Open <strong>Preview List</strong> to view, edit, or export.</span>
             </div>
-          ))
-        )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPreviewModal(true)}
+              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Open Preview List
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastSavedMsg(null)}
+              className="p-1.5 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg"
+              aria-label="Dismiss message"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Preview-Only Display Card (Minimizes Display Usage) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
+        <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
+          <Users className="w-6 h-6" />
+        </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+            {members.length === 0
+              ? 'No Delegation Members Registered Yet'
+              : `${members.length} Registered Delegation Member${members.length === 1 ? '' : 's'}`}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {members.length === 0
+              ? 'Click "Register New Member" or "Upload CSV" above to populate the delegation masterlist.'
+              : 'Created roster entries are hidden from the main workspace to minimize display usage. Open Preview List to inspect, filter by role/sport/gender, edit, print, or export.'}
+          </p>
+        </div>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+          >
+            <Table className="w-4 h-4 text-blue-400" />
+            <span>Preview List ({members.length})</span>
+          </button>
+        </div>
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -544,7 +467,11 @@ export const RegistryView: React.FC = () => {
         <CsvUploadModal
           isOpen={showCsvModal}
           onClose={() => setShowCsvModal(false)}
-          onImport={batchAddMembers}
+          onImport={async (list) => {
+            const count = await batchAddMembers(list);
+            setLastSavedMsg(`Imported ${count} member${count === 1 ? '' : 's'} via CSV.`);
+            return count;
+          }}
         />
       )}
 
@@ -553,10 +480,53 @@ export const RegistryView: React.FC = () => {
         isOpen={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
         moduleTitle="Delegation Members Masterlist"
-        data={members}
+        data={previewMembers}
         columns={previewColumns}
         getItemSport={(m) => m.sport}
+        getItemGender={(m) => m.gender}
         getItemId={(m) => m.id}
+        extraFilters={
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            aria-label="Filter delegation roster by role"
+            className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-hidden"
+          >
+            <option value="All">All Roles</option>
+            <option value="Athlete">Athletes</option>
+            <option value="Coach">Coaches</option>
+            <option value="Chaperone">Chaperones</option>
+            <option value="Medical Staff">Medical Staff</option>
+            <option value="Delegation Official">Delegation Officials</option>
+          </select>
+        }
+        renderActions={(m) => (
+          <div className="inline-flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setShowPreviewModal(false);
+                handleOpenEdit(m);
+              }}
+              className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors"
+              title="Edit Delegation Member"
+              aria-label={`Edit ${m.fullName}`}
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ id: m.id, name: m.fullName })}
+                className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
+                title="Delete Delegation Member"
+                aria-label={`Delete ${m.fullName}`}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
       />
 
     </div>

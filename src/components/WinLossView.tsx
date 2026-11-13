@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
 import { 
   Trophy, 
-  Medal, 
   Plus, 
   Trash2, 
-  Search, 
-  Filter, 
-  Calendar, 
   Swords, 
-  Check, 
   X,
-  Table
+  Table,
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,7 +18,7 @@ import { PreviewListModal, PreviewColumn } from './PreviewListModal';
 import { SportType, WinLossRecord } from '../types';
 
 export const WinLossView: React.FC = () => {
-  const { winLossRecords, saveWinLoss, deleteWinLoss, deleteAllWinLossRecords, members } = useData();
+  const { winLossRecords, saveWinLoss, deleteWinLoss, deleteAllWinLossRecords } = useData();
   const { currentUser, isAdmin, canDelete } = useAuth();
 
   const [showForm, setShowForm] = useState(false);
@@ -36,10 +33,7 @@ export const WinLossView: React.FC = () => {
   const [result, setResult] = useState<WinLossRecord['result']>('Win');
   const [remarks, setRemarks] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Filters
-  const [sportFilter, setSportFilter] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [lastSavedMsg, setLastSavedMsg] = useState<string | null>(null);
 
   // Delete modal
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; desc: string } | null>(null);
@@ -67,6 +61,7 @@ export const WinLossView: React.FC = () => {
         loggedBy: currentUser?.fullName || 'Coach',
       });
 
+      setLastSavedMsg(`Match result saved: ${athleteOrTeam.trim()} vs ${opponent.trim()} (${result}).`);
       setShowForm(false);
       setAthleteOrTeam('');
       setOpponent('');
@@ -85,29 +80,15 @@ export const WinLossView: React.FC = () => {
     setDeleteTarget(null);
   };
 
-  const filteredRecords = winLossRecords.filter(r => {
-    if (sportFilter !== 'All' && r.sport !== sportFilter) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return (
-        r.athleteOrTeam.toLowerCase().includes(q) ||
-        r.opponent.toLowerCase().includes(q) ||
-        r.sport.toLowerCase().includes(q) ||
-        r.roundStage.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
-
   const previewColumns: PreviewColumn<WinLossRecord>[] = [
-    { header: 'Date', accessor: (w) => w.date, className: 'font-mono text-xs' },
-    { header: 'Sport', accessor: (w) => w.sport, className: 'font-semibold text-amber-600 dark:text-amber-400' },
-    { header: 'Athlete / Team (Bais)', accessor: (w) => w.athleteOrTeam, className: 'font-bold text-slate-900 dark:text-white' },
-    { header: 'Opponent', accessor: (w) => w.opponent },
-    { header: 'Round / Stage', accessor: (w) => w.roundStage },
-    { header: 'Final Score', accessor: (w) => w.score, className: 'font-mono font-bold' },
-    { header: 'Match Result', accessor: (w) => w.result.toUpperCase() },
-    { header: 'Remarks', accessor: (w) => w.remarks || '-' },
+    { header: 'Date', accessor: (w) => w.date, width: '96px', className: 'font-mono tabular-nums text-xs' },
+    { header: 'Sport', accessor: (w) => w.sport, width: '105px', className: 'font-semibold text-amber-600 dark:text-amber-400' },
+    { header: 'Athlete / Team (Bais)', accessor: (w) => w.athleteOrTeam, width: '160px', className: 'font-bold text-slate-900 dark:text-white' },
+    { header: 'Opponent', accessor: (w) => w.opponent, width: '135px' },
+    { header: 'Round / Stage', accessor: (w) => w.roundStage, width: '120px' },
+    { header: 'Final Score', accessor: (w) => w.score, width: '96px', className: 'font-mono tabular-nums font-bold' },
+    { header: 'Match Result', accessor: (w) => w.result.toUpperCase(), width: '105px' },
+    { header: 'Remarks', accessor: (w) => w.remarks || '-', width: '175px' },
   ];
 
   return (
@@ -384,122 +365,64 @@ export const WinLossView: React.FC = () => {
         </form>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by athlete, opponent, or tournament round..."
-            className="w-full text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 outline-hidden"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={sportFilter}
-            onChange={(e) => setSportFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-          >
-            <option value="All">All Disciplines</option>
-            <option value="Arnis">Arnis</option>
-            <option value="Taekwondo">Taekwondo</option>
-            <option value="Athletics">Athletics</option>
-            <option value="Futsal">Futsal</option>
-            <option value="3x3 Basketball">3x3 Basketball</option>
-            <option value="Beach Volleyball">Beach Volleyball</option>
-            <option value="Badminton">Badminton</option>
-            <option value="Table Tennis">Table Tennis</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Matches List */}
-      <div className="space-y-3">
-        {filteredRecords.length === 0 ? (
-          <div className="py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
-            <Trophy className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <h3 className="font-bold text-sm text-slate-700 dark:text-slate-300">No Match Results Recorded</h3>
-            <p className="text-xs text-slate-400 mt-1">
-              {winLossRecords.length === 0 
-                ? 'Clean build-up database. Click "Record New Match Result" to log daily competition outcomes.' 
-                : 'No results match your filter.'}
-            </p>
+      {/* Creation Confirmation Banner */}
+      {lastSavedMsg && (
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+            <CheckCircle2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <div>
+              <span className="font-bold block">Match Result Recorded</span>
+              <span>{lastSavedMsg} Open <strong>Preview List</strong> to inspect or export.</span>
+            </div>
           </div>
-        ) : (
-          filteredRecords.map((r) => {
-            const isWin = r.result === 'Win' || r.result === 'Gold';
-            return (
-              <div
-                key={r.id}
-                className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2.5 rounded-xl ${
-                      r.result === 'Gold' 
-                        ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-600' 
-                        : isWin 
-                        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600' 
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600'
-                    }`}>
-                      <Trophy className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-base text-slate-900 dark:text-white">
-                          {r.athleteOrTeam} <span className="font-normal text-slate-400">vs</span> {r.opponent}
-                        </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          {r.sport}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          r.result === 'Gold' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300' :
-                          r.result === 'Silver' ? 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200' :
-                          r.result === 'Bronze' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/80 dark:text-orange-300' :
-                          isWin ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' :
-                          'bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300'
-                        }`}>
-                          {r.result.toUpperCase()}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Stage: <strong className="text-slate-700 dark:text-slate-300">{r.roundStage}</strong> • Final Score: <strong className="font-mono text-slate-800 dark:text-slate-200">{r.score}</strong>
-                      </p>
-                    </div>
-                  </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPreviewModal(true)}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Open Preview List
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastSavedMsg(null)}
+              className="p-1.5 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-lg"
+              aria-label="Dismiss message"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
-                  <div className="flex items-center gap-3">
-                    <div className="text-left sm:text-right text-xs">
-                      <div className="font-bold text-slate-800 dark:text-slate-200">{r.date}</div>
-                      <div className="text-[11px] text-slate-500">Logged by {r.loggedBy}</div>
-                    </div>
-
-                    {canDelete && (
-                      <button
-                        onClick={() => setDeleteTarget({ id: r.id, desc: `${r.athleteOrTeam} vs ${r.opponent}` })}
-                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
-                        title="Delete Match Record"
-                        aria-label={`Delete match ${r.athleteOrTeam} vs ${r.opponent}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {r.remarks && (
-                  <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span className="font-semibold text-slate-700 dark:text-slate-200">Remarks:</span> {r.remarks}
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
+      {/* Preview-Only Display Card (Minimizes Display Usage) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+          <Trophy className="w-6 h-6" />
+        </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+            {winLossRecords.length === 0
+              ? 'No Match Results Recorded Yet'
+              : `${winLossRecords.length} Match Outcome${winLossRecords.length === 1 ? '' : 's'} Stored`}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {winLossRecords.length === 0
+              ? 'Click "Record New Match Result" above to log daily competition scores and medals.'
+              : 'Created match records are hidden from the main workspace to minimize display usage. Use Preview List to inspect, search, print, or export.'}
+          </p>
+        </div>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+          >
+            <Table className="w-4 h-4 text-amber-400" />
+            <span>Preview List ({winLossRecords.length})</span>
+          </button>
+        </div>
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -529,6 +452,17 @@ export const WinLossView: React.FC = () => {
         columns={previewColumns}
         getItemSport={(w) => w.sport}
         getItemId={(w) => w.id}
+        renderActions={canDelete ? (r) => (
+          <button
+            type="button"
+            onClick={() => setDeleteTarget({ id: r.id, desc: `${r.athleteOrTeam} vs ${r.opponent}` })}
+            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
+            title="Delete Match Record"
+            aria-label={`Delete match ${r.athleteOrTeam} vs ${r.opponent}`}
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        ) : undefined}
       />
 
     </div>

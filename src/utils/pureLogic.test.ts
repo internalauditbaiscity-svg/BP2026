@@ -8,7 +8,9 @@ import {
   searchMembers,
   computeTrainingSummary,
   filterMembersBySportAndGender,
-  isPracticeDefaultActive
+  isPracticeDefaultActive,
+  sortRecordsNewestFirst,
+  computeTrainingAttendance
 } from './pureLogic';
 import { DelegationMember, WinLossRecord, MealRecord, TrainingRecord } from '../types';
 
@@ -126,4 +128,46 @@ test('isPracticeDefaultActive correctly determines practice mode period before D
   assert.equal(isPracticeDefaultActive(new Date('2026-12-10T00:01:00')), false);
   // Dec 15 2026 -> false
   assert.equal(isPracticeDefaultActive(new Date('2026-12-15T12:00:00')), false);
+});
+
+test('sortRecordsNewestFirst places latest created records at the top without mutating source', () => {
+  const records = [
+    { id: 'rec_1', createdAt: '2026-12-10T08:00:00.000Z', label: 'Oldest' },
+    { id: 'rec_3', createdAt: '2026-12-12T10:30:00.000Z', label: 'Latest' },
+    { id: 'rec_2', createdAt: '2026-12-11T09:15:00.000Z', label: 'Middle' },
+  ];
+
+  const sorted = sortRecordsNewestFirst(records);
+  assert.deepEqual(sorted.map(r => r.label), ['Latest', 'Middle', 'Oldest']);
+  // Original array remains unchanged
+  assert.deepEqual(records.map(r => r.label), ['Oldest', 'Latest', 'Middle']);
+
+  // Supports timestamp field (audit logs) and date/id fallbacks
+  const mixed = [
+    { id: 'item_1', date: '2026-12-10' },
+    { id: 'item_2', timestamp: '2026-12-12T14:00:00.000Z' },
+    { id: 'item_3', date: '2026-12-11' },
+  ];
+  assert.deepEqual(sortRecordsNewestFirst(mixed).map(r => r.id), ['item_2', 'item_3', 'item_1']);
+});
+
+test('computeTrainingAttendance partitions sport athletes into present and absent lists', () => {
+  const members: DelegationMember[] = [
+    { id: '1', fullName: 'Marco Diaz', role: 'Athlete', sport: 'Arnis', gender: 'Male', age: 15, billetingRoom: 'Room 101', emergencyContact: '', accreditationNumber: 'BP-01', status: 'Active', env: 'live', createdAt: '' },
+    { id: '2', fullName: 'Ana Cruz', role: 'Athlete', sport: 'Arnis', gender: 'Female', age: 14, billetingRoom: 'Room 102', emergencyContact: '', accreditationNumber: 'BP-02', status: 'Active', env: 'live', createdAt: '' },
+    { id: '3', fullName: 'Beto Reyes', role: 'Athlete', sport: 'Arnis', gender: 'Male', age: 15, billetingRoom: 'Room 103', emergencyContact: '', accreditationNumber: 'BP-03', status: 'Active', env: 'live', createdAt: '' },
+    { id: '4', fullName: 'Coach Elena', role: 'Coach', sport: 'Arnis', gender: 'Female', age: 34, billetingRoom: 'Room 100', emergencyContact: '', accreditationNumber: 'BP-04', status: 'Active', env: 'live', createdAt: '' },
+    { id: '5', fullName: 'Carlos Yulo', role: 'Athlete', sport: 'Taekwondo', gender: 'Male', age: 15, billetingRoom: 'Room 201', emergencyContact: '', accreditationNumber: 'BP-05', status: 'Active', env: 'live', createdAt: '' },
+  ];
+
+  const breakdown = computeTrainingAttendance(
+    { sport: 'Arnis', participatingAthletes: ['Marco Diaz', 'Guest Athlete'] },
+    members
+  );
+
+  assert.equal(breakdown.totalSportAthletes, 3);
+  assert.deepEqual(breakdown.present.map(p => p.fullName), ['Guest Athlete', 'Marco Diaz']);
+  assert.equal(breakdown.present.find(p => p.fullName === 'Guest Athlete')?.fromRoster, false);
+  assert.equal(breakdown.present.find(p => p.fullName === 'Marco Diaz')?.fromRoster, true);
+  assert.deepEqual(breakdown.absent.map(a => a.fullName), ['Ana Cruz', 'Beto Reyes']);
 });

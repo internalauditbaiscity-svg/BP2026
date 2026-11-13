@@ -456,7 +456,7 @@ export function exportCoachManualPDF() {
         time: '12:00 PM',
         title: 'Midday Meal & Nutrition Verification',
         tab: 'Nutrition & Meals Tab',
-        action: 'Switch to [ Lunch ] tab. Verify your athletes claimed their packed meal sets and electrolyte drinks. Report any dietary discomfort or allergies to Chaperone/Medical staff.',
+        action: 'Switch to [ Lunch ] tab and open [ Preview List ]. Verify your athletes claimed their packed meal sets and electrolyte drinks. Report any dietary discomfort or allergies to Chaperone/Medical staff.',
       },
       {
         time: '02:00 PM',
@@ -573,7 +573,8 @@ export function exportCoachManualPDF() {
       '• Step 2: Drill Focus: Be specific (e.g., "Taekwondo Kyorugi Counter-attacks", "Futsal Set-Piece Defending").',
       '• Step 3: Pick Start Time & End Time. The system auto-calculates total training duration in minutes and hours.',
       '• Step 4: Enter Training Venue and check attending athletes to record individual practice attendance.',
-      '• Step 5: Add conditioning remarks (e.g., "Hydration protocol enforced; weather 32°C") and tap [ Save Training Session ].'
+      '• Step 5: Add conditioning remarks and tap [ Save Training Session ].',
+      '• Step 6: [ Preview List ] displays Date, Time, Duration, Sport, Venue & Coach; click a row for Present/Absent lists.'
     ];
     stepsTraining.forEach(s => { doc.text(s, marginX + 2, curY); curY += 4.5; });
     curY += 3;
@@ -590,7 +591,7 @@ export function exportCoachManualPDF() {
       '• Step 2: Use Sport & Gender Filter: Select sport and toggle Male/Female to narrow down the athlete list.',
       '• Step 3: Pick the athlete from the filtered dropdown. Details like billeting room and role show automatically.',
       '• Step 4: Record Body Temperature (°C). If injury observed, specify injury type, severity, and body part.',
-      '• Step 5: Filter Records: Use the main filter bar to filter logged triage cards by Sport, Gender, or Medical Holds.'
+      '• Step 5: View Records: Tap [ Preview List ] to inspect logged triage records by Sport, Gender, or Medical Holds.'
     ];
     stepsMedical.forEach(s => { doc.text(s, marginX + 2, curY); curY += 4.5; });
     curY += 2;
@@ -638,7 +639,22 @@ export function exportCoachManualPDF() {
     curY += 4.5;
     doc.text('• Generating meal master rosters is reserved for Delegation Officials to prevent double rationing.', marginX + 2, curY);
     curY += 4.5;
-    doc.text('• Coaches inspect the active meal list and verify their sport\'s athletes show "CLAIMED" status.', marginX + 2, curY);
+    doc.text('• Coaches tap [ Preview List ] to inspect the active meal list, claim rations, or verify CLAIMED status.', marginX + 2, curY);
+    curY += 5;
+
+    // Section 3.6: Preview-Only Display Rule Callout
+    drawCalloutBox(
+      doc,
+      curY,
+      '3.6 PREVIEW-ONLY RECORD DISPLAY & FULL DETAIL POPUP (ALL MODULES)',
+      [
+        '• To minimize screen clutter, created records are NOT rendered inline; tap [ Open Preview List ] or [ Preview List ].',
+        '• Latest created records always appear first at the top of a strict left-aligned, non-distorting table.',
+        '• Click any record row to open the Full Record Detail Popup (complete remarks, athlete rosters & timestamps).',
+        '• Use the left-side row checkboxes to select records for CSV export without triggering the detail popup.'
+      ],
+      'info'
+    );
 
     renderFooter(doc, 4);
   }
@@ -691,19 +707,23 @@ export function exportCoachManualPDF() {
 
     const faqs = [
       {
-        q: 'Q1: Why can\'t I delete a recorded bout or check-in record?',
-        a: 'To comply with City Audit transparency rules, coaches have create and edit permissions, but permanent deletion is restricted to the App Administrator and Delegation Head to protect data integrity.',
+        q: 'Q1: Where do newly created records appear, and how do I review full details?',
+        a: 'Created records are hidden from the main workspace to save screen space. Tap [ Open Preview List ] or [ Preview List ] in any module—the newest record always appears at the top. Click any row to open its Full Record Detail Popup card, or tick the left checkboxes to select rows for CSV export.',
       },
       {
-        q: 'Q2: How do I filter views so I only see my team\'s athletes?',
-        a: 'Use the Sport and Gender filter controls at the top of the Medical view and inside the health check creation form. The roster and medical logs immediately isolate to your sport and team.',
+        q: 'Q2: Why can\'t I delete a recorded bout or check-in record?',
+        a: 'To comply with City Audit transparency rules, coaches have create and edit permissions inside [ Preview List ], while permanent deletion is restricted to the App Administrator and Delegation Head.',
       },
       {
-        q: 'Q3: What should I do if an athlete\'s accreditation number is misspelled?',
+        q: 'Q3: How do I filter views so I only see my team\'s athletes?',
+        a: 'Open [ Preview List ] in any module to filter by Sport, Gender, Role, or Search. In Medical & Temp, Sport and Gender filters are also built into the health check creation form.',
+      },
+      {
+        q: 'Q4: What should I do if an athlete\'s accreditation number is misspelled?',
         a: 'Accreditation numbers are locked to official PSC Batang Pinoy badges. Bring the athlete\'s physical tournament badge to the Delegation Secretariat Desk at Hotel HQ Room 101 to update the master roster.',
       },
       {
-        q: 'Q4: Why does the app open in Practice mode when I log in?',
+        q: 'Q5: Why does the app open in Practice mode when I log in?',
         a: 'Until December 9, 2026, all logins default into [ PRACTICE ] sandbox mode for pre-tournament staff drills. Any manual switch to [ LIVE ] mode is logged immutably in the City Audit Trail.',
       },
     ];
@@ -795,7 +815,7 @@ export function exportCoachManualPDF() {
       { btn: '[ + Log Training ]', desc: 'Training Tab. Start/End times auto-calculate total session duration.' },
       { btn: '[ + Record Bout ]', desc: 'Bouts Tab. Enter scores, opponent city, and Medal (Gold/Silver/Bronze).' },
       { btn: '[ ☀️ / 🌙 ]', desc: 'Header Theme toggle. Light Mode for arena sun, Dark Mode for night curfew.' },
-      { btn: '[ Table View ]', desc: 'Review sorted tables and rosters for staff briefings and meetings.' }
+      { btn: '[ Preview List ]', desc: 'Newest-first table; click any row for full record popup, or checkboxes for CSV.' }
     ];
 
     buttons.forEach(b => {

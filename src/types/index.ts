@@ -124,6 +124,7 @@ export interface MealRecord {
   claimedBy?: string;
   dietaryNotes?: string;
   env: DatabaseEnv;
+  createdAt?: string;
 }
 
 export interface AuditRecord {

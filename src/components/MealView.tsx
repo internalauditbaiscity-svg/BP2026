@@ -3,13 +3,14 @@ import {
   UtensilsCrossed, 
   CheckCircle, 
   Clock, 
-  Search, 
-  Filter, 
   Calendar, 
-  Plus, 
   Trash2, 
   Users, 
-  Sparkles 
+  Sparkles,
+  CheckCircle2,
+  Eye,
+  X,
+  Table
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
@@ -35,11 +36,12 @@ export const MealView: React.FC = () => {
 
   const [selectedDate, setSelectedDate] = useState('2026-12-10');
   const [activeMealType, setActiveMealType] = useState<MealType>('Breakfast');
-  const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [isGenerating, setIsGenerating] = useState(false);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewScope, setPreviewScope] = useState<'active' | 'all'>('active');
+  const [lastSavedMsg, setLastSavedMsg] = useState<string | null>(null);
 
   // Access control: only users with credentials as "Delegation Official" (or Super Administrator)
   const isDelegationOfficial = currentUser?.role === 'Delegation Official' || currentUser?.role === 'Administrator';
@@ -59,7 +61,8 @@ export const MealView: React.FC = () => {
     setIsGenerating(true);
     try {
       const count = await batchCreateMealsForDate(selectedDate, activeMealType);
-      alert(`Generated ${count} meal claiming records for active delegation members.`);
+      setPreviewScope('active');
+      setLastSavedMsg(`Generated ${count} ${activeMealType} voucher record${count === 1 ? '' : 's'} for ${selectedDate}.`);
     } catch (err) {
       console.error(err);
     } finally {
@@ -77,25 +80,18 @@ export const MealView: React.FC = () => {
     setDeleteTarget(null);
   };
 
-  const filteredMeals = currentMeals.filter(m => {
+  const previewMeals = (previewScope === 'active' ? currentMeals : mealLogs).filter(m => {
     if (roleFilter !== 'All' && m.memberRole !== roleFilter) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return (
-        m.memberName.toLowerCase().includes(q) ||
-        m.sport.toLowerCase().includes(q) ||
-        m.memberRole.toLowerCase().includes(q)
-      );
-    }
     return true;
   });
 
   const previewColumns: PreviewColumn<MealRecord>[] = [
-    { header: 'Date', accessor: (m) => m.date, width: '100px' },
+    { header: 'Date', accessor: (m) => m.date, width: '100px', className: 'font-mono tabular-nums' },
     { 
       header: 'Supply / Meal', 
+      width: '115px',
       accessor: (m) => (
-        <span className="font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800 text-[11px]">
+        <span className="inline-block font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800 text-[11px]">
           {m.mealType}
         </span>
       ), 
@@ -103,6 +99,7 @@ export const MealView: React.FC = () => {
     },
     { 
       header: 'Delegation Member', 
+      width: '175px',
       accessor: (m) => (
         <div>
           <div className="font-bold text-slate-900 dark:text-white">{m.memberName}</div>
@@ -113,8 +110,9 @@ export const MealView: React.FC = () => {
     },
     { 
       header: 'Sport', 
+      width: '120px',
       accessor: (m) => (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
           {m.sport}
         </span>
       ), 
@@ -122,8 +120,9 @@ export const MealView: React.FC = () => {
     },
     { 
       header: 'Status', 
+      width: '115px',
       accessor: (m) => (
-        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
           m.claimed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
         }`}>
           {m.claimed ? 'Claimed' : 'Pending Claim'}
@@ -133,11 +132,18 @@ export const MealView: React.FC = () => {
     },
     { 
       header: 'Claimed By / Info', 
-      accessor: (m) => m.claimed ? (
-        <span className="text-slate-600 dark:text-slate-400 text-[11px]">
-          {m.claimedBy || 'Verified'} {m.claimedAt ? `(${new Date(m.claimedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}
-        </span>
-      ) : <span className="text-slate-400 text-[11px]">—</span>,
+      width: '175px',
+      accessor: (m) => {
+        if (!m.claimed) return <span className="text-slate-400 text-[11px]">—</span>;
+        const formattedTime = m.claimedAt
+          ? (m.claimedAt.includes('T') ? new Date(m.claimedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : m.claimedAt)
+          : '';
+        return (
+          <span className="text-slate-600 dark:text-slate-400 text-[11px]">
+            {m.claimedBy || 'Verified'} {formattedTime ? `(${formattedTime})` : ''}
+          </span>
+        );
+      },
       csvAccessor: (m) => m.claimedBy || ''
     },
   ];
@@ -271,123 +277,64 @@ export const MealView: React.FC = () => {
         </div>
       </div>
 
-      {/* Search and Role Filter */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search member name or sport..."
-            className="w-full text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 outline-hidden"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
-          >
-            <option value="All">All Delegation Roles</option>
-            <option value="Athlete">Athletes</option>
-            <option value="Coach">Coaches</option>
-            <option value="Chaperone">Chaperones</option>
-            <option value="Medical Staff">Medical Staff</option>
-            <option value="Delegation Official">Delegation Officials</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Claiming Cards */}
-      <div className="space-y-2">
-        {filteredMeals.length === 0 ? (
-          <div className="py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
-            <UtensilsCrossed className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-            <h3 className="font-bold text-sm text-slate-700 dark:text-slate-300">
-              No Meal Records for {activeMealType} on {selectedDate}
-            </h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Click "Generate Roster for {activeMealType}" above to instantly populate meal claiming vouchers for the delegation.
-            </p>
-          </div>
-        ) : (
-          filteredMeals.map((meal) => (
-            <div
-              key={meal.id}
-              className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                meal.claimed
-                  ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/60'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleToggleClaim(meal.id, meal.claimed)}
-                  className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
-                    meal.claimed 
-                      ? 'bg-emerald-600 text-white shadow-xs' 
-                      : 'border-2 border-slate-300 dark:border-slate-600 text-transparent hover:border-emerald-500'
-                  }`}
-                  aria-label={`Toggle claim for ${meal.memberName}`}
-                >
-                  <CheckCircle className="w-4 h-4" />
-                </button>
-
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">{meal.memberName}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {meal.memberRole}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                      {meal.sport}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {meal.claimed ? (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                        ✓ Claimed at {meal.claimedAt} {meal.claimedBy ? `(by ${meal.claimedBy})` : ''}
-                      </span>
-                    ) : (
-                      <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                        Awaiting Claim / Voucher Active
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 self-end sm:self-center">
-                <button
-                  onClick={() => handleToggleClaim(meal.id, meal.claimed)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    meal.claimed
-                      ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs'
-                  }`}
-                >
-                  {meal.claimed ? 'Mark Unclaimed' : 'Claim Meal'}
-                </button>
-
-                {canDelete && (
-                  <button
-                    onClick={() => setDeleteTarget({ id: meal.id, desc: `${meal.memberName}'s ${meal.mealType}` })}
-                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
-                    title="Delete Meal Record"
-                    aria-label={`Delete meal for ${meal.memberName}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+      {/* Creation Confirmation Banner */}
+      {lastSavedMsg && (
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+            <CheckCircle2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <div>
+              <span className="font-bold block">Meal Roster Updated</span>
+              <span>{lastSavedMsg} Open <strong>Preview List</strong> to view or claim meals.</span>
             </div>
-          ))
-        )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPreviewModal(true)}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Open Preview List
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastSavedMsg(null)}
+              className="p-1.5 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 rounded-lg"
+              aria-label="Dismiss message"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Preview-Only Display Card (Minimizes Display Usage) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+          <UtensilsCrossed className="w-6 h-6" />
+        </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+            {currentMeals.length === 0
+              ? `No Meal Records for ${activeMealType} on ${selectedDate}`
+              : `${currentMeals.length} ${activeMealType} Voucher${currentMeals.length === 1 ? '' : 's'} Stored (${mealLogs.length} Total)`}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {currentMeals.length === 0
+              ? `Delegation Officials can generate vouchers above, or open Preview List to inspect all ${mealLogs.length} meal records across dates.`
+              : 'Created meal vouchers are hidden from the main workspace to minimize display usage. Open Preview List to inspect rosters, claim meals, print, or export.'}
+          </p>
+        </div>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+          >
+            <Table className="w-4 h-4 text-amber-400" />
+            <span>Preview List ({currentMeals.length > 0 ? currentMeals.length : mealLogs.length})</span>
+          </button>
+        </div>
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -414,10 +361,60 @@ export const MealView: React.FC = () => {
         onClose={() => setShowPreviewModal(false)}
         moduleTitle="Meal & Nutrition Distribution"
         categoryName="Claim Record"
-        data={mealLogs}
+        data={previewMeals}
         columns={previewColumns}
         getItemSport={(m) => m.sport}
         getItemId={(m) => m.id}
+        extraFilters={
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={previewScope}
+              onChange={(e) => setPreviewScope(e.target.value as 'active' | 'all')}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-hidden"
+            >
+              <option value="active">{selectedDate} • {activeMealType} ({currentMeals.length})</option>
+              <option value="all">All Dates & Supplies ({mealLogs.length})</option>
+            </select>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 outline-hidden"
+            >
+              <option value="All">All Delegation Roles</option>
+              <option value="Athlete">Athletes</option>
+              <option value="Coach">Coaches</option>
+              <option value="Chaperone">Chaperones</option>
+              <option value="Medical Staff">Medical Staff</option>
+              <option value="Delegation Official">Delegation Officials</option>
+            </select>
+          </div>
+        }
+        renderActions={(meal) => (
+          <div className="inline-flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleToggleClaim(meal.id, meal.claimed)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                meal.claimed
+                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300'
+                  : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs'
+              }`}
+            >
+              {meal.claimed ? 'Mark Unclaimed' : 'Claim Meal'}
+            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ id: meal.id, desc: `${meal.memberName}'s ${meal.mealType}` })}
+                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors"
+                title="Delete Meal Record"
+                aria-label={`Delete meal for ${meal.memberName}`}
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
       />
 
     </div>

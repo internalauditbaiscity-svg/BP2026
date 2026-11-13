@@ -6,16 +6,12 @@ import {
   X, 
   CheckCircle2, 
   AlertTriangle, 
-  Search, 
   ShieldAlert, 
-  FileText, 
   Compass, 
-  Clock, 
   Dumbbell, 
   HeartPulse, 
   Trophy, 
   UtensilsCrossed, 
-  Share2,
   Copy,
   Check
 } from 'lucide-react';
@@ -443,10 +439,10 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <h4 className="font-bold text-[13px] text-slate-900 dark:text-white flex items-center gap-2">
                   <Dumbbell className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>3.2 Training Drills & Practice Coverage</span>
+                  <span>3.2 Training Drills &amp; Practice Coverage</span>
                 </h4>
                 <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Tap <strong>[ + Log Training Session ]</strong>. Specify drill focus (e.g., <em>"Tactical Counter-Attack & Set Plays"</em>), start/end times (duration calculates automatically), venue, and participating roster.
+                  Tap <strong>[ + Log Training Session ]</strong>. Specify drill focus (e.g., <em>"Tactical Counter-Attack &amp; Set Plays"</em>), start/end times (duration calculates automatically), venue, and participating athletes. When reviewing sessions via <strong>[ Preview List ]</strong>, the table shows six summary columns (<strong>Date</strong>, <strong>Time</strong>, <strong>Duration</strong>, <strong>Sport</strong>, <strong>Venue</strong>, and <strong>Coach</strong>); click any session row to inspect full drill notes alongside a side-by-side <strong>Present vs. Absent</strong> team member breakdown.
                 </p>
               </div>
 
@@ -470,7 +466,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                     ⚡ Fast Courtside Athlete Intake (Sport & Gender Filter)
                   </span>
                   <p className="text-slate-600 dark:text-slate-300 text-[13px] leading-relaxed">
-                    When logging a health check via <strong>[ + Log Temperature / Injury ]</strong>, use the top filter control to narrow down by <strong>Sport</strong> (Arnis, Taekwondo, Athletics, etc.) and <strong>Gender</strong> (Male / Female). The athlete dropdown updates in real time so you can record checks in seconds without scrolling through the 100+ delegation roster. Use the main filter bar's Sport and Gender dropdowns to isolate team records.
+                    When logging a health check via <strong>[ + Log Temperature / Injury ]</strong>, use the top filter control to narrow down by <strong>Sport</strong> (Arnis, Taekwondo, Athletics, etc.) and <strong>Gender</strong> (Male / Female). The athlete dropdown updates in real time so you can record checks in seconds without scrolling through the 100+ delegation roster. To inspect logged medical checks or filter by Medical Holds, tap <strong>[ Preview List ]</strong>.
                   </p>
                 </div>
               </div>
@@ -483,6 +479,27 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                 </h4>
                 <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   Tap <strong>[ + Record Bout Result ]</strong>. Enter athlete/team name, opponent city (e.g., <em>"Cebu City"</em>), round stage (Eliminations, Quarterfinals, Semifinals, Finals), score (e.g., <em>"24-18"</em>), and outcome (Win/Loss or Gold/Silver/Bronze). Real-time medal tallies update across the whole delegation instantly.
+                </p>
+              </div>
+
+              {/* 3.5 Meals & Nutrition */}
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <h4 className="font-bold text-[13px] text-slate-900 dark:text-white flex items-center gap-2">
+                  <UtensilsCrossed className="w-4 h-4 text-orange-600 shrink-0" />
+                  <span>3.5 Meals & Nutrition Claims</span>
+                </h4>
+                <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Select the Date and Meal Cycle (Breakfast, AM Snack, Lunch, PM Snack, Dinner, Sports Drink, or Vitamins). Tap <strong>[ Preview List ]</strong> to inspect the generated meal roster, mark athlete rations as <strong>Claimed</strong>, or filter by role and sport.
+                </p>
+              </div>
+
+              {/* 3.6 Preview-Only Display Standard */}
+              <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-800 text-blue-950 dark:text-blue-200 text-[13px] space-y-1">
+                <span className="font-black text-[13px] block">
+                  👁️ PREVIEW-ONLY RECORD DISPLAY &amp; FULL DETAIL POPUP
+                </span>
+                <p className="text-[13px] leading-relaxed">
+                  To minimize screen clutter and conserve mobile display usage, newly created and existing records across all modules (Whereabouts, Training, Medical, Bouts, Meals, Delegation Roster, User Admin, and Audit Trail) are not displayed inline on the main workspace. After saving, tap <strong>[ Open Preview List ]</strong> in the confirmation banner or <strong>[ Preview List ]</strong> in any module card. Latest created records always appear first at the top of a clean, left-aligned table—click any row to open the <strong>Full Record Detail Popup</strong> (showing untruncated remarks, participant rosters, and timestamps), or use the left checkboxes to select rows for CSV export.
                 </p>
               </div>
             </section>
@@ -537,9 +554,15 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                     </p>
                   </div>
                   <div>
+                    <span className="font-bold text-slate-900 dark:text-white text-[13px]">Q: Where do my newly created records appear after I save, and how do I inspect full details?</span>
+                    <p className="text-slate-600 dark:text-slate-400 text-[13px] mt-1 leading-relaxed">
+                      To keep screens clean and minimize display usage, created records are not listed inline on the main page. Tap <strong>[ Open Preview List ]</strong> in the confirmation banner or <strong>[ Preview List ]</strong> in any module—your latest created record appears right at the top. Click any row to open its <strong>Full Record Detail Popup</strong> card with complete remarks, rosters, and actions, or use the row checkboxes to select records for CSV export.
+                    </p>
+                  </div>
+                  <div>
                     <span className="font-bold text-slate-900 dark:text-white text-[13px]">Q: How do I filter to only see my athletes?</span>
                     <p className="text-slate-600 dark:text-slate-400 text-[13px] mt-1 leading-relaxed">
-                      Use the Sport and Gender filter controls available at the top of the Medical & Temp view and inside the health check creation form.
+                      Inside any module's <strong>[ Preview List ]</strong> modal, use the Sport, Gender, Role, and Search filters. In Medical & Temp, you can also filter by Sport and Gender directly inside the health check creation form.
                     </p>
                   </div>
                 </div>
@@ -579,6 +602,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                   <h4 className="font-bold text-amber-300 text-[13px] uppercase tracking-wider">Delegation Standards</h4>
                   <ul className="space-y-1.5 text-slate-300 text-[13px]">
                     <li>• Accreditation badges mandatory at all venues</li>
+                    <li>• Created records open in <strong>[ Preview List ]</strong> (newest first; click row for full details)</li>
                     <li>• Bracket disputes routed via Secretariat</li>
                     <li>• Medical clearance strictly under Clinic authority</li>
                     <li>• Adhere strictly to 10:00 PM curfew headcount</li>

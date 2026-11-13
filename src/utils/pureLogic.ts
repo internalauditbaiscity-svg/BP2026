@@ -153,3 +153,127 @@ export function isPracticeDefaultActive(currentDate: Date = new Date()): boolean
   const cutoff = new Date('2026-12-09T23:59:59');
   return currentDate <= cutoff;
 }
+
+/**
+ * Extracts a numeric epoch timestamp in ms for sorting any record newest-first.
+ * Checks createdAt, timestamp, claimedAt, date, and trailing/embedded epoch digits in id.
+ */
+function extractRecordTimestampMs(record: any): number {
+  if (!record || typeof record !== 'object') return 0;
+
+  const candidates = [record.createdAt, record.timestamp, record.claimedAt, record.date];
+  for (const val of candidates) {
+    if (typeof val === 'string' && val.trim()) {
+      const parsed = Date.parse(val);
+      if (!Number.isNaN(parsed)) {
+        return parsed;
+      }
+    } else if (typeof val === 'number' && Number.isFinite(val)) {
+      return val;
+    }
+  }
+
+  // Fallback: extract embedded Date.now() millisecond epoch (13 digits) from id if present
+  if (typeof record.id === 'string') {
+    const match = record.id.match(/(\d{13})/);
+    if (match) {
+      const epoch = Number(match[1]);
+      if (Number.isFinite(epoch)) return epoch;
+    }
+  }
+
+  return 0;
+}
+
+/**
+ * Returns a new array sorted globally by creation timestamp newest-first.
+ */
+export function sortRecordsNewestFirst<T>(records: T[]): T[] {
+  return [...records].sort((a, b) => {
+    const timeDiff = extractRecordTimestampMs(b) - extractRecordTimestampMs(a);
+    if (timeDiff !== 0) return timeDiff;
+
+    const aStr = String((a as any)?.createdAt || (a as any)?.timestamp || (a as any)?.date || (a as any)?.id || '');
+    const bStr = String((b as any)?.createdAt || (b as any)?.timestamp || (b as any)?.date || (b as any)?.id || '');
+    return bStr.localeCompare(aStr);
+  });
+}
+
+export interface TrainingAttendanceEntry {
+  fullName: string;
+  sport: string;
+  billetingRoom?: string;
+  accreditationNumber?: string;
+  fromRoster: boolean;
+}
+
+export interface TrainingAttendanceBreakdown {
+  present: TrainingAttendanceEntry[];
+  absent: TrainingAttendanceEntry[];
+  totalSportAthletes: number;
+}
+
+/**
+ * Compares a training session's participatingAthletes against Athletes assigned to
+ * the session's sport in the delegation roster, returning sorted Present and Absent lists.
+ */
+export function computeTrainingAttendance(
+  session: Pick<TrainingRecord, 'sport' | 'participatingAthletes'>,
+  members: DelegationMember[]
+): TrainingAttendanceBreakdown {
+  const sportAthletes = members.filter(
+    (m) => m.role === 'Athlete' && (session.sport === 'General' || m.sport === session.sport)
+  );
+
+  const attendedNames = (session.participatingAthletes || [])
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const attendedLowerSet = new Set(attendedNames.map((n) => n.toLowerCase()));
+
+  const present: TrainingAttendanceEntry[] = [];
+  const absent: TrainingAttendanceEntry[] = [];
+  const matchedLowerSet = new Set<string>();
+
+  for (const athlete of sportAthletes) {
+    const normalized = athlete.fullName.trim().toLowerCase();
+    const entry: TrainingAttendanceEntry = {
+      fullName: athlete.fullName,
+      sport: athlete.sport,
+      billetingRoom: athlete.billetingRoom,
+      accreditationNumber: athlete.accreditationNumber,
+      fromRoster: true,
+    };
+
+    if (attendedLowerSet.has(normalized)) {
+      if (!matchedLowerSet.has(normalized)) {
+        present.push(entry);
+        matchedLowerSet.add(normalized);
+      }
+    } else {
+      absent.push(entry);
+    }
+  }
+
+  // Preserve any recorded participant names not present in current sport athlete roster
+  for (const rawName of attendedNames) {
+    const normalized = rawName.toLowerCase();
+    if (!matchedLowerSet.has(normalized)) {
+      matchedLowerSet.add(normalized);
+      present.push({
+        fullName: rawName,
+        sport: session.sport,
+        fromRoster: false,
+      });
+    }
+  }
+
+  present.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  absent.sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+  return {
+    present,
+    absent,
+    totalSportAthletes: sportAthletes.length,
+  };
+}
+
