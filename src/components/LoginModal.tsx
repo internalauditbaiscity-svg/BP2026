@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Shield, KeyRound, LogIn, AlertCircle } from 'lucide-react';
+import { KeyRound, LogIn, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BaisCitySeal } from './BaisCitySeal';
 
 export const LoginModal: React.FC = () => {
   const { currentUser, loginWithCredentials, loginWithGoogle, loading, roleUpdateNotice, clearRoleUpdateNotice } = useAuth();
@@ -30,9 +31,7 @@ export const LoginModal: React.FC = () => {
         {/* Banner */}
         <div className="bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 p-6 text-white text-center relative overflow-hidden">
           <div className="absolute top-0 right-0 -mr-6 -mt-6 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
-          <div className="inline-flex p-3 bg-white/15 backdrop-blur-md rounded-2xl mb-3 shadow-inner">
-            <Shield className="w-8 h-8 text-emerald-200" />
-          </div>
+          <BaisCitySeal variant="login" />
           <h1 className="text-xl font-extrabold tracking-tight">CITY OF BAIS</h1>
           <p className="text-xs uppercase tracking-widest text-emerald-200 font-semibold mt-0.5">
             2026 Batang Pinoy Delegation Hub

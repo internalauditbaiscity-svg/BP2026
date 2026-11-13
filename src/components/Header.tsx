@@ -1,6 +1,5 @@
 import React from 'react';
 import { 
-  Shield, 
   CloudCheck, 
   CloudRain, 
   Bell, 
@@ -16,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useDatabaseEnv } from '../context/DatabaseEnvContext';
 import { useData } from '../context/DataContext';
+import { BaisCitySeal } from './BaisCitySeal';
 
 interface HeaderProps {
   onOpenNotifications: () => void;
@@ -55,9 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-700 via-indigo-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-blue-700/25 shrink-0">
-            <Shield className="w-6 h-6 text-amber-200" />
-          </div>
+          <BaisCitySeal variant="header" />
           <div>
             <div className="flex items-center gap-1.5 sm:gap-2">
               <h1 className="font-black text-base sm:text-lg tracking-tight text-slate-900 dark:text-white leading-tight">
