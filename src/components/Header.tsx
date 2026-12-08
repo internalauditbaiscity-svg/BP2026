@@ -15,7 +15,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useDatabaseEnv } from '../context/DatabaseEnvContext';
 import { useData } from '../context/DataContext';
-import { BaisCitySeal } from './BaisCitySeal';
 
 interface HeaderProps {
   onOpenNotifications: () => void;
@@ -55,7 +54,6 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          <BaisCitySeal variant="header" />
           <div>
             <div className="flex items-center gap-1.5 sm:gap-2">
               <h1 className="font-black text-base sm:text-lg tracking-tight text-slate-900 dark:text-white leading-tight">
@@ -66,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-              Dec 10 - 19, 2026 • Official Delegation Management & Monitoring
+              Dec 11 - 18, 2026 • Official Delegation Management & Monitoring
             </p>
           </div>
         </div>
@@ -115,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
-              title="Live Competition Database (Dec 10-19, 2026) - Clean Data"
+              title="Live Competition Database (Dec 11-18, 2026) - Clean Data"
             >
               <Database className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">LIVE</span>

@@ -32,7 +32,7 @@ export const TrainingView: React.FC = () => {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   // Form Fields
-  const [date, setDate] = useState('2026-12-10');
+  const [date, setDate] = useState('2026-12-11');
   const [sport, setSport] = useState<SportType>(
     currentUser?.sport && currentUser.sport !== 'General' ? currentUser.sport : 'Arnis'
   );

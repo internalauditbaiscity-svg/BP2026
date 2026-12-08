@@ -85,7 +85,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-bold font-mono">
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
-              <span>Dec 10 - 19, 2026</span>
+              <span>Dec 11 - 18, 2026</span>
             </div>
           </div>
 
@@ -360,9 +360,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-md border border-amber-500/30">
                 Tournament Period
               </span>
-              <h4 className="text-base font-black">December 10 to 19, 2026</h4>
+              <h4 className="text-base font-black">December 11 to 18, 2026</h4>
               <p className="text-xs text-blue-200">
-                10 Days of National Competition across 8 sports disciplines for Bais City
+                8 Days of National Competition across 8 sports disciplines for Bais City
               </p>
             </div>
             <button

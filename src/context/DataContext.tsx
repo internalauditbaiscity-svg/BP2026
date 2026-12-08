@@ -821,7 +821,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Sample Training Log
     await saveTraining({
-      date: '2026-12-10',
+      date: '2026-12-11',
       sport: 'Arnis',
       drillFocus: 'Anyo Form & Double Baston Sparring',
       startTime: '07:00',
@@ -836,7 +836,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Sample Whereabouts Check-in
     await submitCheckIn({
-      date: '2026-12-10',
+      date: '2026-12-11',
       timeWindow: '06:30 AM - 08:00 AM',
       location: 'Delegation Mess Hall',
       activity: 'Breakfast & Morning Headcount',

@@ -39,7 +39,7 @@ export const ReportsView: React.FC = () => {
   const { currentUser, isAdmin } = useAuth();
   const { env } = useDatabaseEnv();
 
-  const [selectedDate, setSelectedDate] = useState('2026-12-10');
+  const [selectedDate, setSelectedDate] = useState('2026-12-11');
   const [actionFilter, setActionFilter] = useState('All');
   const [showAuditPreview, setShowAuditPreview] = useState(false);
 

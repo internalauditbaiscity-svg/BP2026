@@ -34,7 +34,7 @@ export const MealView: React.FC = () => {
   const { members, mealLogs, claimMeal, batchCreateMealsForDate, deleteMealRecord, deleteAllMealLogs } = useData();
   const { currentUser, isAdmin, canDelete } = useAuth();
 
-  const [selectedDate, setSelectedDate] = useState('2026-12-10');
+  const [selectedDate, setSelectedDate] = useState('2026-12-11');
   const [activeMealType, setActiveMealType] = useState<MealType>('Breakfast');
   const [roleFilter, setRoleFilter] = useState('All');
   const [isGenerating, setIsGenerating] = useState(false);

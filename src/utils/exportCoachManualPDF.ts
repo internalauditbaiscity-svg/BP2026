@@ -214,7 +214,7 @@ export function exportCoachManualPDF() {
 
     doc.setTextColor(203, 213, 225);
     doc.setFontSize(FONT_BODY);
-    doc.text('Tournament Window: December 10 - 19, 2026 | Location: Official BP Competition Venues', marginX, 86.5);
+    doc.text('Tournament Window: December 11 - 18, 2026 | Location: Official BP Competition Venues', marginX, 86.5);
     doc.text('Delegation Motto: MATAHUM: The Pillar of Bais Sports', marginX, 92);
     doc.text('MATAHUM Acronym: Mastery • Accountability • Tenacity • Ambition • Heart • Unity • Momentum', marginX, 97.5);
     doc.text('Target Audience: Head Coaches, Assistant Coaches, Discipline Leads & Chaperones', marginX, 103);
@@ -429,7 +429,7 @@ export function exportCoachManualPDF() {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(FONT_CHAPTER_TITLE);
     doc.setTextColor(15, 23, 42);
-    doc.text('2.0 The Coach’s Daily Operational Cadence (Dec 10–19)', marginX, curY);
+    doc.text('2.0 The Coach’s Daily Operational Cadence (Dec 11–18)', marginX, curY);
     curY += 5.5;
 
     doc.setFont('helvetica', 'normal');

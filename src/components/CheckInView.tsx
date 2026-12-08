@@ -52,7 +52,7 @@ export const CheckInView: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [date, setDate] = useState('2026-12-10');
+  const [date, setDate] = useState('2026-12-11');
   const [startTime, setStartTime] = useState('06:00');
   const [endTime, setEndTime] = useState('07:30');
   const [timeWindowStr, setTimeWindowStr] = useState('06:00 AM - 07:30 AM');
@@ -170,7 +170,7 @@ export const CheckInView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Log athlete whereabouts, activity windows, and locations across Dec 10-19, 2026.
+            Log athlete whereabouts, activity windows, and locations across Dec 11-18, 2026.
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export const CheckInView: React.FC = () => {
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-hidden"
               />
-              <span className="text-[10px] text-slate-500 mt-0.5 block">Batang Pinoy: Dec 10-19, 2026</span>
+              <span className="text-[10px] text-slate-500 mt-0.5 block">Batang Pinoy: Dec 11-18, 2026</span>
             </div>
 
             {/* Time Window */}

@@ -22,12 +22,12 @@ test('calculateDurationMinutes calculates correct duration', () => {
   assert.equal(calculateDurationMinutes('', '10:00'), 0);
 });
 
-test('isWithinBatangPinoyWindow correctly validates tournament dates (Dec 10-19 2026)', () => {
-  assert.equal(isWithinBatangPinoyWindow('2026-12-10'), true);
+test('isWithinBatangPinoyWindow correctly validates tournament dates (Dec 11-18 2026)', () => {
+  assert.equal(isWithinBatangPinoyWindow('2026-12-11'), true);
   assert.equal(isWithinBatangPinoyWindow('2026-12-15'), true);
-  assert.equal(isWithinBatangPinoyWindow('2026-12-19'), true);
-  assert.equal(isWithinBatangPinoyWindow('2026-12-09'), false);
-  assert.equal(isWithinBatangPinoyWindow('2026-12-20'), false);
+  assert.equal(isWithinBatangPinoyWindow('2026-12-18'), true);
+  assert.equal(isWithinBatangPinoyWindow('2026-12-10'), false);
+  assert.equal(isWithinBatangPinoyWindow('2026-12-19'), false);
   assert.equal(isWithinBatangPinoyWindow('2025-12-15'), false);
 });
 

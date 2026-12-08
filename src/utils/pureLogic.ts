@@ -22,7 +22,7 @@ export function calculateDurationMinutes(startTime: string, endTime: string): nu
 }
 
 /**
- * Validates if a date falls within the 2026 Batang Pinoy tournament window (Dec 10 - 19, 2026)
+ * Validates if a date falls within the 2026 Batang Pinoy tournament window (Dec 11 - 18, 2026)
  * Or general test dates in practice mode.
  */
 export function isWithinBatangPinoyWindow(dateStr: string): boolean {
@@ -31,7 +31,7 @@ export function isWithinBatangPinoyWindow(dateStr: string): boolean {
   if (!match) return false;
   const [, year, month, day] = match.map(Number);
   if (year !== 2026 || month !== 12) return false;
-  return day >= 10 && day <= 19;
+  return day >= 11 && day <= 18;
 }
 
 /**

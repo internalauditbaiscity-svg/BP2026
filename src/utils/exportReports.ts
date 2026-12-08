@@ -201,7 +201,7 @@ export function generateDelegationPDFReport(params: {
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  doc.text('Tournament Period: December 10 - 19, 2026 | Sports Commission & Delegation Office', 14, 18);
+  doc.text('Tournament Period: December 11 - 18, 2026 | Sports Commission & Delegation Office', 14, 18);
   doc.text(`Database: ${params.env.toUpperCase()} | Generated: ${new Date().toLocaleString()}`, 14, 23);
 
   currentY = 36;

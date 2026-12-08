@@ -195,7 +195,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                 <span>8 Sports</span>
               </div>
               <div className="text-[11px] font-semibold text-blue-100 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-amber-400" /> Dec 10 - 19, 2026
+                <Calendar className="w-3.5 h-3.5 text-amber-400" /> Dec 11 - 18, 2026
               </div>
             </div>
 
@@ -356,7 +356,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
         <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
           <span className="flex items-center gap-1 font-semibold text-slate-300">
-            <Calendar className="w-3.5 h-3.5 text-amber-400" /> Dec 10-19, 2026
+            <Calendar className="w-3.5 h-3.5 text-amber-400" /> Dec 11-18, 2026
           </span>
           <span className="font-extrabold text-emerald-300">
             8 Disciplines

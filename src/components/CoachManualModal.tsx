@@ -75,7 +75,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
                   Official Publication • Batang Pinoy 2026
                 </span>
                 <span className="text-[10px] font-bold text-slate-300">
-                  Dec 10 - 19, 2026
+                  Dec 11 - 18, 2026
                 </span>
               </div>
               <h2 className="text-lg sm:text-xl font-black tracking-tight text-white mt-1">
@@ -335,7 +335,7 @@ export const CoachManualModal: React.FC<CoachManualModalProps> = ({ isOpen, onCl
               </div>
 
               <p className="text-[13px] text-slate-500 dark:text-slate-400 leading-normal">
-                Mandatory operational timeline enforced from December 10 through December 19, 2026.
+                Mandatory operational timeline enforced from December 11 through December 18, 2026.
               </p>
 
               {/* Timeline Cards */}

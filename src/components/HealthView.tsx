@@ -38,7 +38,7 @@ export const HealthView: React.FC = () => {
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [memberId, setMemberId] = useState('');
-  const [date, setDate] = useState('2026-12-10');
+  const [date, setDate] = useState('2026-12-11');
   const [time, setTime] = useState('08:00');
   const [temperature, setTemperature] = useState(36.5);
   const [hasInjury, setHasInjury] = useState(false);
